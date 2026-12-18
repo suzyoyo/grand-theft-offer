@@ -1,0 +1,7 @@
+# macOS
+.DS_Store
+
+# 自己的存檔與匯出檔，不要上傳
+*.json
+新任務-*.json
+gto-*.md

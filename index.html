@@ -1,0 +1,2260 @@
+<title>Grand Theft Offer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: a night-city job board — crew status card on the left, mission list on the right; each interview opens as a three-phase mission file. Single dark "after sunset" look by choice. */
+:root {
+  --night: #15121F;
+  --street: #1D1A2B;
+  --panel: #1F1B2E;
+  --panel-2: #2A2540;
+  --line: #3D3759;
+  --ink: #F4EFF8;
+  --ink-soft: #A99FC2;
+  --sun: #FF8A3D;
+  --on-sun: #1C0E04;
+  --pink: #FF4F8B;
+  --cyan: #3DD6F5;
+  --money: #6EE29A;
+  --star: #FFC83D;
+  --dim: #4A4466;
+  --scrim: rgba(8, 6, 14, .72);
+
+  --f-display: "Anton", "Noto Sans TC", Impact, "Arial Narrow", sans-serif;
+  --f-head: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--night);
+  background-image:
+    linear-gradient(var(--street) 3px, transparent 3px),
+    linear-gradient(90deg, var(--street) 3px, transparent 3px),
+    radial-gradient(1200px 500px at 85% -10%, rgba(255, 79, 139, .14), transparent 70%),
+    radial-gradient(900px 400px at 0% 0%, rgba(255, 138, 61, .10), transparent 70%);
+  background-size: 120px 80px, 120px 80px, auto, auto;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.6;
+}
+h1, h2, h3, h4 { margin: 0; text-wrap: balance; line-height: 1.25; font-family: var(--f-head); font-weight: 900; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.en { font-family: var(--f-display); font-weight: 400; letter-spacing: .04em; }
+.tag { font-family: var(--f-display); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+
+.app {
+  max-width: 1180px; margin: 0 auto;
+  padding-block: 22px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 22px;
+}
+
+/* cut-corner panels */
+.card { background: var(--panel); border: 2px solid var(--line); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+
+/* top bar */
+.topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; flex-direction: column; gap: 2px; }
+.brand h1 {
+  font-family: var(--f-display); font-weight: 400; font-size: clamp(34px, 6.5vw, 58px); line-height: .95; letter-spacing: .02em;
+  text-transform: uppercase; transform: skewX(-8deg); transform-origin: left bottom;
+  background: linear-gradient(180deg, var(--star) 0%, var(--sun) 45%, var(--pink) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(3px 3px 0 #000);
+}
+.brand p { color: var(--ink-soft); font-size: 14px; }
+.save-chip { font-size: 12px; padding: 4px 12px; border: 2px solid var(--line); background: var(--panel); white-space: nowrap; }
+.save-chip::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--ink-soft); vertical-align: 1px; }
+.save-chip[data-tone="ok"]::before { background: var(--money); }
+.save-chip[data-tone="local"]::before { background: var(--sun); }
+.save-chip[data-tone="busy"]::before { background: var(--cyan); animation: blink 1s steps(2) infinite; }
+.save-chip[data-tone="warn"]::before { background: var(--pink); }
+@keyframes blink { 50% { opacity: 0; } }
+
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* crew card */
+.hud { padding: 20px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+@media (max-width: 860px) { .hud { position: static; } }
+.hero-row { display: flex; gap: 14px; align-items: center; }
+.hero-stage { background: linear-gradient(180deg, #3A2350, #1A1428); border: 2px solid var(--line); padding: 8px; flex: none; }
+.hero-stage canvas { width: 88px; height: 88px; }
+.hero-meta { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hero-name { font-family: var(--f-head); font-weight: 900; font-size: 21px; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; border-bottom: 2px dashed transparent; max-width: 100%; overflow-wrap: anywhere; }
+.hero-name:hover { border-bottom-color: var(--ink-soft); }
+.hero-name-input { font-weight: 900; font-size: 19px; width: 100%; padding: 2px 6px; border: 2px solid var(--line); background: var(--panel-2); }
+.hero-title { font-size: 13px; color: var(--sun); font-weight: 700; }
+.lv { display: flex; align-items: baseline; gap: 6px; }
+.lv .tag { color: var(--ink-soft); }
+.lv b { font-family: var(--f-display); font-weight: 400; font-size: 30px; line-height: 1; color: var(--ink); }
+
+.bar { height: 12px; background: var(--panel-2); position: relative; overflow: hidden; transform: skewX(-12deg); }
+.bar > i { position: absolute; inset: 0 auto 0 0; display: block; transition: width .5s ease-out; }
+.bar.rep > i { background: linear-gradient(90deg, var(--sun), var(--pink)); }
+.bar.prog > i { background: linear-gradient(90deg, var(--cyan), var(--money)); }
+.bar-cap { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat { background: var(--panel-2); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; border-left: 3px solid var(--sun); }
+.stat:nth-child(2) { border-left-color: var(--pink); }
+.stat:nth-child(3) { border-left-color: var(--cyan); }
+.stat:nth-child(4) { border-left-color: var(--money); }
+.stat strong { font-family: var(--f-display); font-size: 26px; font-weight: 400; line-height: 1.1; }
+.stat span { font-size: 12px; color: var(--ink-soft); }
+
+.backup { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.backup-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.backup-note { font-size: 12px; color: var(--ink-soft); }
+
+/* main */
+main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 6px; }
+.tab { border: 2px solid var(--line); background: var(--panel); padding: 7px 16px; font-weight: 700; font-size: 15px; cursor: pointer; transform: skewX(-10deg); }
+.tab > span { display: inline-block; transform: skewX(10deg); }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--night); border-color: var(--ink); }
+
+.btn { font-weight: 700; font-size: 15px; padding: 8px 16px; background: var(--panel-2); border: 2px solid var(--line); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: transform .08s; }
+.btn:hover { border-color: var(--ink-soft); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.primary { background: var(--sun); color: var(--on-sun); border-color: var(--sun); }
+.btn.primary:hover { background: #FF9C59; }
+.btn.small { font-size: 13px; padding: 4px 11px; }
+.btn.ghost { background: none; border-color: transparent; color: var(--ink-soft); }
+.btn.ghost:hover { border-color: var(--line); color: var(--ink); }
+.btn.done { background: rgba(110, 226, 154, .14); border-color: var(--money); color: var(--money); }
+.btn.danger { background: var(--pink); border-color: var(--pink); color: #fff; }
+.btn .rep-tag { font-family: var(--f-display); font-size: 12px; letter-spacing: .04em; color: var(--sun); }
+.btn.primary .rep-tag { color: var(--on-sun); opacity: .75; }
+
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.notice { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 10px 14px; border: 1px dashed var(--sun); font-size: 13px; color: var(--ink-soft); }
+.notice span { min-width: 0; flex: 1 1 240px; }
+.chip-btn { border: 2px solid var(--line); background: var(--panel); padding: 3px 12px; cursor: pointer; font-size: 13px; }
+.chip-btn[aria-pressed="true"] { background: var(--cyan); color: var(--night); border-color: var(--cyan); font-weight: 700; }
+.chip-btn span { font-family: var(--f-display); margin-left: 6px; }
+
+/* next mission */
+.next { padding: 16px 22px 16px 18px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center;
+  background: linear-gradient(100deg, rgba(255, 138, 61, .20), rgba(255, 79, 139, .14) 60%, var(--panel)); border-color: var(--sun); }
+.next canvas { width: 60px; height: 72px; }
+.next h2 { font-size: 21px; overflow-wrap: anywhere; }
+.next .sub { font-size: 13px; color: var(--ink-soft); }
+.next .tag { color: var(--sun); }
+.countdown { font-family: var(--f-display); font-size: 40px; line-height: 1; color: var(--ink); text-align: right; transform: skewX(-8deg); }
+@media (max-width: 560px) { .next { grid-template-columns: auto minmax(0, 1fr); } .next-cta { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; } .countdown { text-align: left; } }
+
+/* mission list */
+.quests { display: flex; flex-direction: column; gap: 12px; }
+.quest { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 22px 14px 16px; cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; transition: background .15s, border-color .15s; }
+.quest:hover { background: var(--panel-2); border-color: var(--ink-soft); }
+.bld { background: linear-gradient(180deg, #2B1E45 0%, #3D2240 70%, #5A2B3A 100%); border: 2px solid var(--line); padding: 6px 8px 0; position: relative; }
+.bld canvas { width: 50px; height: 60px; }
+.bld.ko canvas { filter: grayscale(1) brightness(.6); }
+.bld .stamp { position: absolute; right: -10px; bottom: -8px; font-family: var(--f-display); font-size: 11px; letter-spacing: .06em; padding: 1px 6px; background: var(--pink); color: #fff; transform: rotate(-8deg); }
+.bld .stamp.win { background: var(--money); color: #062512; }
+.quest-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.quest-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.quest-head h3 { font-size: 19px; overflow-wrap: anywhere; }
+.quest-head .role { color: var(--ink-soft); font-size: 14px; overflow-wrap: anywhere; }
+.quest-meta { font-size: 13px; color: var(--ink-soft); display: flex; gap: 4px 14px; flex-wrap: wrap; align-items: baseline; }
+.quest-meta .round { font-family: var(--f-display); letter-spacing: .08em; color: var(--cyan); }
+.track { display: flex; gap: 6px; flex-wrap: wrap; }
+.step { font-size: 12px; padding: 0 8px; border: 1px solid var(--line); color: var(--ink-soft); white-space: nowrap; }
+.step.on { border-color: var(--money); color: var(--money); }
+.step.part { border-color: var(--sun); color: var(--sun); }
+.stars { font-size: 16px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
+.stars .on { color: var(--star); text-shadow: 0 0 8px rgba(255, 200, 61, .5); }
+.stars .off { color: var(--dim); }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 10px; white-space: nowrap; border: 1px solid currentColor; }
+.pill[data-tone="sun"] { color: var(--sun); }
+.pill[data-tone="pink"] { color: var(--pink); }
+.pill[data-tone="cyan"] { color: var(--cyan); }
+.pill[data-tone="money"] { color: #062512; background: var(--money); border-color: var(--money); }
+.pill[data-tone="muted"] { color: var(--ink-soft); }
+.quest-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.quest-side .dday { font-family: var(--f-display); font-size: 18px; letter-spacing: .04em; }
+@media (max-width: 560px) {
+  .quest { grid-template-columns: auto minmax(0, 1fr); }
+  .quest-side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+}
+
+.empty { padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.empty h2 { font-size: 22px; }
+.empty p { color: var(--ink-soft); max-width: 44ch; }
+.empty .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* skills */
+.dojo { padding: 20px 24px 20px 20px; display: flex; flex-direction: column; gap: 18px; }
+.dojo > header p { color: var(--ink-soft); font-size: 14px; margin-top: 4px; max-width: 60ch; }
+.dojo h2 { font-size: 22px; }
+.dojo h3 { font-size: 16px; display: flex; gap: 8px; align-items: baseline; }
+.dojo h3 .en { color: var(--ink-soft); }
+.skill-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.skill { background: var(--panel-2); }
+.skill > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; }
+.skill > summary::-webkit-details-marker { display: none; }
+.skill > summary:hover { background: var(--line); }
+.skill-side { display: flex; align-items: center; gap: 8px; }
+.skill-chev { color: var(--ink-soft); display: inline-flex; transition: transform .15s; }
+.skill[open] .skill-chev { transform: rotate(180deg); }
+.skill[open] > summary { border-bottom: 1px dashed var(--line); }
+.skill-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+.skill-body textarea { width: 100%; background: var(--panel); border: 1px solid var(--line); padding: 10px 12px; line-height: 1.7; resize: vertical; min-width: 0; }
+.skill-body textarea:focus { border-color: var(--sun); outline: none; box-shadow: 0 0 0 2px rgba(255, 138, 61, .3); }
+@media (max-width: 560px) { .skill > summary { grid-template-columns: auto minmax(0, 1fr); } .skill-side { grid-column: 2; justify-content: space-between; } }
+.gem { width: 12px; height: 12px; background: var(--cyan); transform: rotate(45deg); flex: none; }
+.mastered .gem, .gem.on { background: var(--star); }
+.skill.mastered .skill-text { color: var(--ink-soft); }
+.skill-text { overflow-wrap: anywhere; }
+.skill-from { display: block; font-size: 12px; color: var(--ink-soft); }
+.skill-empty { color: var(--ink-soft); font-size: 14px; padding: 10px 0; }
+
+/* question bank */
+.bank-head { padding: 20px 24px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.bank-head h2 { font-size: 22px; }
+.bank-head header p { color: var(--ink-soft); font-size: 14px; margin-top: 4px; max-width: 62ch; }
+.bank-head .tag { color: var(--cyan); }
+.bank-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bank-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bank-tools { display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.search { flex: 1 1 180px; max-width: 260px; background: var(--panel); border: 2px solid var(--line); padding: 5px 10px; min-width: 0; }
+.search:focus { border-color: var(--sun); outline: none; }
+.qa-list { display: flex; flex-direction: column; gap: 10px; }
+.qa > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 22px 12px 14px; }
+.qa > summary::-webkit-details-marker { display: none; }
+.qa > summary:hover { background: var(--panel-2); }
+.qa[open] > summary { border-bottom: 1px dashed var(--line); }
+.qa-q { font-weight: 700; overflow-wrap: anywhere; }
+.qa-meta { display: flex; gap: 2px 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+.qa-meta .cat { color: var(--cyan); font-weight: 700; }
+.qa-body { padding: 14px 22px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+.qa-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.qa-row select { background: var(--panel-2); border: 1px solid var(--line); padding: 4px 8px; font-size: 13px; }
+.qa-row .spacer { flex: 1; }
+.gem.hollow { background: transparent; box-shadow: inset 0 0 0 2px var(--dim); }
+@media (max-width: 560px) { .qa > summary { grid-template-columns: auto minmax(0, 1fr); } .qa > summary .pill { grid-column: 2; justify-self: start; } }
+
+.modal.drill { width: min(600px, 100%); border-color: var(--cyan); gap: 16px; }
+.drill .drill-q { font-size: clamp(20px, 4.4vw, 26px); overflow-wrap: anywhere; }
+.drill-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.timer { font-family: var(--f-display); font-size: 34px; line-height: 1; transform: skewX(-8deg); font-variant-numeric: tabular-nums; }
+.timer.over { color: var(--pink); }
+.drill-hint { font-size: 13px; color: var(--ink-soft); }
+.drill-answer { background: var(--panel-2); border-left: 3px solid var(--cyan); padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.drill-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* pickers: shadcn-style select, combobox and date-time popovers, in the page's own look */
+.sel { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); padding: 8px 10px; text-align: left; cursor: pointer; color: var(--ink); }
+.sel:hover { border-color: var(--ink-soft); }
+.sel:focus-visible, .sel[aria-expanded="true"] { border-color: var(--sun); outline: none; box-shadow: 0 0 0 2px rgba(255, 138, 61, .3); }
+.sel .sel-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel.placeholder .sel-label { color: var(--ink-soft); }
+.sel > .ico { color: var(--ink-soft); }
+.sel.small { width: auto; padding: 4px 8px; font-size: 13px; gap: 6px; }
+.pop { position: fixed; z-index: 90; background: var(--panel); border: 2px solid var(--line); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); padding: 4px; max-width: calc(100vw - 16px); animation: popin .12s ease-out; }
+.pop:focus { outline: none; }
+.pop-scrim { position: fixed; inset: 0; z-index: 89; background: var(--scrim); }
+.pop.pop-sheet { left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-width: none; min-width: 0 !important; display: flex; flex-direction: column;
+  border-width: 2px 0 0; padding: 4px 4px calc(env(safe-area-inset-bottom, 0px) + 8px); animation: sheetup .18s ease-out; }
+@keyframes sheetup { from { transform: translateY(24px); opacity: 0; } }
+.pop.pop-sheet.pop-full { top: 0; bottom: 0; border-width: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 4px); animation: none; }
+.pop-sheet .sel-list { max-height: none; flex: 1; min-height: 0; }
+.pop-sheet .sel-opt { padding: 11px 12px 11px 8px; font-size: 15px; }
+.pop-sheet .sel-search { font-size: 16px; }
+.sheet-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 10px; border-bottom: 1px solid var(--line); }
+.sheet-pop-title { font-weight: 700; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes popin { from { opacity: 0; transform: translateY(-4px); } }
+.sel-list { max-height: 288px; overflow-y: auto; outline: none; overscroll-behavior: contain; }
+.sel-group { font-family: var(--f-display); font-size: 11px; letter-spacing: .1em; color: var(--ink-soft); padding: 8px 8px 4px; }
+.sel-opt { display: flex; align-items: flex-start; gap: 6px; padding: 6px 10px 6px 6px; cursor: pointer; font-size: 14px; line-height: 1.45; }
+.sel-opt.active { background: var(--panel-2); }
+.sel-opt[aria-selected="true"] { color: var(--sun); font-weight: 700; }
+.sel-check { width: 16px; height: 1.45em; flex: none; display: inline-flex; align-items: center; }
+.sel-empty { padding: 10px; color: var(--ink-soft); font-size: 13px; }
+.sel-search-row { display: flex; align-items: center; gap: 8px; padding: 2px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; color: var(--ink-soft); }
+.sel-search { flex: 1; background: none; border: 0; padding: 8px 0; min-width: 0; outline: none; color: var(--ink); }
+.dtp { padding: 8px; display: flex; flex-direction: column; gap: 10px; }
+.dtp-main { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; }
+.dtp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; height: 30px; }
+.dtp-title { font-weight: 700; }
+.dtp-nav { width: 30px; height: 30px; display: grid; place-items: center; background: none; border: 1px solid var(--line); cursor: pointer; color: var(--ink); padding: 0; }
+.dtp-nav:hover { border-color: var(--ink-soft); }
+.dtp-grid { display: grid; grid-template-columns: repeat(7, 34px); gap: 2px; }
+.dtp-wd { font-size: 12px; color: var(--ink-soft); text-align: center; padding: 4px 0; }
+.dtp-day { width: 34px; height: 34px; padding: 0; background: none; border: 1px solid transparent; cursor: pointer; font-variant-numeric: tabular-nums; color: var(--ink); }
+.dtp-day:hover { background: var(--panel-2); }
+.dtp-day.out { color: var(--dim); }
+.dtp-day.today { border-color: var(--line); color: var(--sun); font-weight: 700; }
+.dtp-day.on { background: var(--sun); border-color: var(--sun); color: var(--on-sun); font-weight: 700; }
+.dtp-time { display: flex; flex-direction: column; gap: 8px; min-width: 128px; flex: 1; background: var(--night); border: 1px solid var(--line); border-top: 3px solid var(--cyan); padding: 8px; }
+.dtp-time-head { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+.dtp-readout { font-family: var(--f-display); font-size: 32px; line-height: 1; letter-spacing: .04em; color: var(--cyan); transform: skewX(-8deg); font-variant-numeric: tabular-nums; }
+.dtp-readout.empty { color: var(--dim); }
+.dtp-cols { display: flex; gap: 6px; }
+.dtp-colwrap { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dtp-colhead { font-size: 11px; color: var(--ink-soft); text-align: center; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.dtp-col { height: 176px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; scrollbar-width: thin; overscroll-behavior: contain; }
+.dtp-t { background: none; border: 0; padding: 3px 0; cursor: pointer; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-soft); flex: none; }
+.dtp-t:hover { background: var(--panel-2); color: var(--ink); }
+.dtp-t.on { background: var(--cyan); color: var(--night); font-weight: 700; }
+.dtp-foot { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+@media (max-width: 420px) { .dtp-col { height: 120px; } .dtp-readout { font-size: 26px; } }
+
+/* mission file (sheet) */
+.overlay { position: fixed; inset: 0; z-index: 40; background-color: var(--night);
+  background-image: linear-gradient(var(--street) 3px, transparent 3px), linear-gradient(90deg, var(--street) 3px, transparent 3px),
+    radial-gradient(1200px 500px at 85% -10%, rgba(255, 79, 139, .14), transparent 70%);
+  background-size: 120px 80px, 120px 80px, auto; }
+/* the mission file is its own full page: sticky back bar, one centred column */
+.sheet { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 48px);
+  display: flex; flex-direction: column; gap: 18px; animation: pagein .2s ease-out; }
+.sheet > * { flex: none; width: min(820px, calc(100% - 2 * max(16px, env(safe-area-inset-left, 0px)))); margin-inline: auto; }
+.sheet > .sheet-top { width: 100%; }
+@keyframes pagein { from { opacity: 0; transform: translateY(10px); } }
+.sheet-top { position: sticky; top: 0; z-index: 3; background: rgba(21, 18, 31, .94); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.sheet-top-in { width: min(820px, calc(100% - 32px)); margin: 0 auto; height: 54px; display: flex; align-items: center; gap: 14px; }
+.sheet-top-title { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
+.sheet-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; padding-top: 8px; }
+.sheet-head .bld canvas { width: 84px; height: 100px; }
+.sheet-title { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.title-input { font-weight: 900; font-size: clamp(24px, 4vw, 32px); width: 100%; background: transparent; border: 0; border-bottom: 2px solid var(--line); padding: 0 0 2px; }
+.title-input:focus { border-bottom-color: var(--sun); outline: none; }
+.role-input { width: 100%; background: transparent; border: 0; border-bottom: 1px dashed var(--line); padding: 0 0 2px; color: var(--ink-soft); }
+.role-input:focus { outline: none; border-bottom-color: var(--sun); }
+.prog-row { display: flex; align-items: center; gap: 10px; }
+.prog-row .bar { flex: 1; }
+.close { width: 38px; height: 38px; padding: 0; justify-content: center; font-family: var(--f-display); font-size: 16px; }
+
+.stage { padding: 16px 22px 18px 18px; display: flex; flex-direction: column; gap: 14px; }
+.stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.stage-head h2 { font-size: 19px; display: flex; gap: 10px; align-items: baseline; }
+.stage-head h2 .en { font-size: 15px; color: var(--sun); }
+.stage-head .tag { color: var(--cyan); }
+.stage-desc { font-size: 13px; color: var(--ink-soft); margin-top: -8px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field-label { font-size: 13px; font-weight: 700; }
+.field input, .field select, .field textarea, .add-row input {
+  width: 100%; background: var(--panel-2); border: 1px solid var(--line); padding: 8px 10px; border-radius: 0; min-width: 0;
+}
+.field input:focus, .field select:focus, .field textarea:focus, .add-row input:focus { border-color: var(--sun); outline: none; box-shadow: 0 0 0 2px rgba(255, 138, 61, .3); }
+.field textarea { resize: vertical; min-height: 72px; line-height: 1.6; }
+.fields-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .fields-2 { grid-template-columns: 1fr; } }
+.link-out { font-size: 13px; color: var(--cyan); align-self: flex-start; }
+.notes { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.notes-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.notes-sub { font-size: 12px; color: var(--ink-soft); }
+.notes-view { background: var(--panel-2); border-left: 3px solid var(--cyan); padding: 16px 20px; min-height: 160px; font-size: 15px; line-height: 1.8; }
+.notes-view p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.notes-h { font-size: 15px; color: var(--sun); margin: 18px 0 4px; letter-spacing: .02em; }
+.notes-h:first-child { margin-top: 0; }
+.notes-gap { height: 6px; }
+.notes-actions { display: flex; gap: 6px; flex: none; }
+.notes-view.folded { max-height: 190px; overflow: hidden; position: relative; }
+.notes-view.folded::after { content: ""; position: absolute; inset: auto 0 0 0; height: 72px; background: linear-gradient(transparent, var(--panel-2)); pointer-events: none; }
+.notes-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 7px 10px; margin-top: -8px; background: var(--panel-2); border: 0; border-top: 1px solid var(--line); color: var(--cyan); font-size: 13px; font-weight: 700; cursor: pointer; }
+.notes-more:hover { background: var(--line); }
+.notes textarea { min-height: 360px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.checklist { display: flex; flex-direction: column; gap: 6px; }
+.check { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 10px; background: var(--panel-2); }
+.check input[type="checkbox"] { appearance: none; width: 20px; height: 20px; min-width: 20px; padding: 0; border: 2px solid var(--ink-soft); background: transparent; margin: 0; cursor: pointer; display: grid; place-items: center; }
+.check input[type="checkbox"]:checked { background: var(--money); border-color: var(--money); }
+.check input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 10px; border: solid #062512; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.check label { cursor: pointer; overflow-wrap: anywhere; }
+.check.done label { text-decoration: line-through; color: var(--ink-soft); }
+.x-btn { border: 0; background: none; cursor: pointer; font-family: var(--f-display); font-size: 14px; color: var(--ink-soft); padding: 4px 6px; }
+.x-btn:hover { color: var(--pink); }
+.ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; flex: none; }
+.step .ico, .due-btn .ico { margin-right: 4px; }
+.btn .ico { width: 1.05em; height: 1.05em; }
+.close .ico, .x-btn .ico { width: 15px; height: 15px; vertical-align: middle; }
+.check-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.check-actions { display: flex; align-items: center; gap: 2px; }
+.due-btn { border: 1px dashed var(--line); background: none; cursor: pointer; font-size: 12px; padding: 1px 8px; color: var(--ink-soft); white-space: nowrap; }
+.due-btn:hover { border-color: var(--ink-soft); color: var(--ink); }
+.due-btn[data-tone="cyan"] { border-style: solid; border-color: var(--cyan); color: var(--cyan); }
+.due-btn[data-tone="sun"] { border-style: solid; border-color: var(--sun); color: var(--sun); font-weight: 700; }
+.due-btn[data-tone="pink"] { border-style: solid; border-color: var(--pink); background: var(--pink); color: #fff; font-weight: 700; }
+.due-btn[data-tone="muted"] { border-style: solid; text-decoration: line-through; }
+@media (max-width: 480px) { .check { grid-template-columns: auto minmax(0, 1fr); } .check-actions { grid-column: 2; justify-content: space-between; } }
+.step[data-tone="pink"] { border-color: var(--pink); color: var(--pink); font-weight: 700; }
+.step[data-tone="sun"] { border-color: var(--sun); color: var(--sun); }
+.step[data-tone="cyan"] { border-color: var(--cyan); color: var(--cyan); }
+
+.deadlines { padding: 14px 22px 14px 16px; display: flex; flex-direction: column; gap: 8px; border-color: var(--pink); }
+.deadlines .tag { color: var(--pink); }
+.dl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; background: var(--panel-2); border: 0; padding: 8px 12px; cursor: pointer; width: 100%; }
+.dl-row:hover { background: var(--line); }
+.dl-text { overflow-wrap: anywhere; font-weight: 700; }
+.dl-co { font-size: 12px; color: var(--ink-soft); }
+@media (max-width: 560px) { .dl-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .dl-row .pill { justify-self: start; } }
+
+.add-row { display: flex; gap: 8px; }
+.add-row input { flex: 1; }
+.add-row select { flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); padding: 8px 10px; }
+.add-row select:focus { border-color: var(--sun); outline: none; }
+
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg .btn[aria-pressed="true"] { background: var(--ink); color: var(--night); border-color: var(--ink); }
+.sheet-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--ink-soft); }
+
+/* modal */
+.modal-wrap { position: fixed; inset: 0; background: var(--scrim); z-index: 50; display: grid; place-items: center; padding: 16px; }
+.modal { width: min(470px, 100%); max-height: 100%; overflow-y: auto; padding: 22px 26px 22px 22px; display: flex; flex-direction: column; gap: 14px; border-color: var(--sun); }
+.modal h2 { font-size: 22px; }
+.modal p { font-size: 13px; color: var(--ink-soft); margin-top: -8px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* toasts + banner */
+.toasts { position: fixed; z-index: 70; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.toast { background: var(--panel); border: 2px solid var(--line); border-left: 4px solid var(--sun); padding: 8px 14px; font-size: 14px; animation: pop .25s ease-out; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+.toast .gain { font-family: var(--f-display); font-size: 16px; letter-spacing: .04em; color: var(--sun); margin-right: 8px; }
+.toast.minus { border-left-color: var(--ink-soft); }
+.toast.minus .gain { color: var(--ink-soft); }
+.toast.err { border-left-color: var(--pink); }
+@keyframes pop { from { transform: translateY(12px); opacity: 0; } }
+.banner { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: var(--scrim); padding: 16px; cursor: pointer; }
+.banner-inner { width: 100%; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 26px 16px;
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .75) 15%, rgba(0, 0, 0, .75) 85%, transparent); animation: sweep .45s ease-out; }
+@keyframes sweep { from { transform: scaleX(.2); opacity: 0; } }
+.banner .big { font-family: var(--f-display); font-size: clamp(36px, 9vw, 72px); line-height: 1; letter-spacing: .03em; text-transform: uppercase; transform: skewX(-8deg);
+  background: linear-gradient(180deg, var(--star), var(--sun) 50%, var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(3px 3px 0 #000); }
+.banner .big.win { background: linear-gradient(180deg, #CFFFE0, var(--money)); -webkit-background-clip: text; background-clip: text; }
+.banner h2 { font-size: 20px; }
+.banner p { color: var(--ink-soft); font-size: 13px; }
+
+.loading { padding: 28px; text-align: center; color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>Grand Theft Offer</h1>
+      <p>在這座城市，Offer 要自己拿。每場面試都是一個任務：踩點、出動、檢討，一路累積聲望。</p>
+    </div>
+    <span class="save-chip" id="saveChip" data-tone="busy">讀取存檔中…</span>
+  </header>
+
+  <div class="layout">
+    <aside class="hud card" id="hud" aria-label="角色狀態"></aside>
+
+    <main>
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="切換畫面">
+          <button class="tab" role="tab" id="tab-quests" aria-selected="true" data-view="quests"><span>任務板</span></button>
+          <button class="tab" role="tab" id="tab-bank" aria-selected="false" data-view="bank"><span>題庫</span></button>
+          <button class="tab" role="tab" id="tab-dojo" aria-selected="false" data-view="dojo"><span>技能訓練</span></button>
+        </div>
+        <div class="toolbar-actions" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="installBtn" style="display:none">安裝成 App</button>
+          <button class="btn" id="undoBtn" disabled title="還沒有可以復原的動作">復原</button>
+          <button class="btn primary" id="newQuestBtn" disabled>＋ 接新任務</button>
+        </div>
+      </div>
+      <div id="view"></div>
+    </main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'value') el.value = v;
+      else if (k === 'checked' || k === 'disabled' || k === 'hidden') el[k] = !!v;
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const kid of kids.flat()) {
+      if (kid == null || kid === false) continue;
+      el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    }
+    return el;
+  }
+
+  // simple line icons (no emoji anywhere in this page)
+  const ICONS = {
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    chevDown: '<path d="m6 9 6 6 6-6"/>',
+    chevUp: '<path d="m6 15 6-6 6 6"/>',
+    chevLeft: '<path d="m15 18-6-6 6-6"/>',
+    chevRight: '<path d="m9 18 6-6-6-6"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    app: '<rect x="3" y="4" width="18" height="13"/><path d="M8 21h8M12 17v4"/>',
+  };
+  // the Mac app's Dock icon (pixel hero on the sunset tile)
+  const APP_ICON = 'data:image/png;base64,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';
+  function icon(name) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = ICONS[name];
+    return s;
+  }
+
+  /* ---------- game rules ---------- */
+  const DEFAULT_PREP = [
+    '填寫面試前問卷 / 資料表',
+    '研究公司產品、近期新聞與文化',
+    '對照職缺 JD 準備 3 個經歷故事',
+    '準備 2–3 個要問面試官的問題',
+    '確認時間、地點或會議連結',
+  ];
+  const TITLES = [[1, '街頭新人'], [3, '履歷快手'], [5, '面試老手'], [8, '城市紅人'], [12, '談判大亨'], [16, 'Offer 教父']];
+  const DISTRICTS = ['港灣區', '霓虹街', '金融塔', '老城區', '科技園', '日落大道', '中央車站', '碼頭倉庫', '天際線', '夜市巷'];
+  const OUTCOME_XP = { offer: 150, next: 50, rejected: 20 };
+
+  // question bank
+  const CATS = [['intro', '自我介紹與動機'], ['exp', '經歷與優缺點'], ['star', '行為題 STAR'], ['skill', '專業能力'], ['deal', '薪資與條件'], ['ask', '反問面試官']];
+  const CAT_LABEL = Object.fromEntries(CATS);
+  const CAT_ORDER = Object.fromEntries(CATS.map(([k], i) => [k, i]));
+  const CAT_PH = {
+    intro: '60–90 秒版本：我是誰、做過什麼、為什麼適合這個職位',
+    exp: '專案背景 → 我的角色 → 做了什麼 → 成果（最好有數字）',
+    star: 'S 情境：\nT 任務：\nA 行動：\nR 結果：',
+    skill: '具體步驟，再配一個實際做過的例子',
+    deal: '想好的數字範圍、可以談的條件、自己的底線',
+    ask: '想從面試官的回答裡知道什麼？',
+  };
+  const SEED_QS = [
+    ['intro', '請先簡單自我介紹。'],
+    ['intro', '為什麼想加入我們公司？'],
+    ['intro', '為什麼想離開目前（或上一份）工作？'],
+    ['intro', '你對這個職位的理解是什麼？'],
+    ['intro', '未來 3–5 年的職涯規劃是什麼？'],
+    ['exp', '介紹一個你最有成就感的專案。'],
+    ['exp', '你在團隊裡通常扮演什麼角色？'],
+    ['exp', '你最大的優點和缺點是什麼？'],
+    ['star', '分享一次和同事或主管意見不合的經驗，你怎麼處理？'],
+    ['star', '分享一次失敗或犯錯的經驗，你學到什麼？'],
+    ['star', '遇過最趕的時程是什麼情況？你怎麼完成？'],
+    ['star', '分享一次你主動發現問題、並推動改善的經驗。'],
+    ['skill', '從接到需求到交付，你的工作流程是怎麼進行的？'],
+    ['skill', '你怎麼衡量自己工作的成效？'],
+    ['skill', '最近在學什麼新技能，或關注什麼產業趨勢？'],
+    ['deal', '你的期望薪資是多少？'],
+    ['deal', '最快什麼時候可以到職？'],
+    ['deal', '手上還有其他面試或 Offer 嗎？'],
+    ['ask', '這個職位前三個月最重要的目標是什麼？'],
+    ['ask', '團隊目前的組成和合作方式是怎樣？'],
+    ['ask', '您覺得在這個團隊表現好的人有什麼特質？'],
+  ];
+  const PRACTICE_CAP = 5;
+  const bankXP = b => (b.answer.trim() ? 15 : 0) + 5 * Math.min(b.reps, PRACTICE_CAP) + (b.mastered ? 20 : 0);
+  function guessCat(t) {
+    if (/自我介紹|為什麼.*(加入|離開|選擇|應徵|想)|規劃|動機/.test(t)) return 'intro';
+    if (/經驗|一次|曾經|衝突|失敗|困難|挑戰|不合/.test(t)) return 'star';
+    if (/薪|到職|offer|福利|條件/i.test(t)) return 'deal';
+    if (/優點|缺點|專案|作品|角色/.test(t)) return 'exp';
+    return 'skill';
+  }
+
+  function questXP(q) {
+    let x = 10;
+    x += 15 * q.prep.filter(p => p.done).length;
+    if (q.fought) x += 40;
+    if (q.reviewed) x += 30;
+    x += 10 * q.improvements.length;
+    x += 25 * q.improvements.filter(i => i.mastered).length;
+    x += OUTCOME_XP[q.outcome] || 0;
+    return x;
+  }
+  const totalXP = () => state.quests.reduce((s, q) => s + questXP(q), 0) + state.bank.reduce((s, b) => s + bankXP(b), 0);
+  function levelInfo(xp) {
+    let L = 1;
+    while (50 * L * (L + 1) <= xp) L++;
+    const base = 50 * (L - 1) * L, next = 50 * L * (L + 1);
+    return { L, base, next, into: xp - base, span: next - base };
+  }
+  const titleFor = L => TITLES.filter(t => t[0] <= L).pop()[1];
+
+  // mission progress 0–100 (prep 60%, interview 25%, debrief 15%)
+  function progress(q) {
+    const pt = q.prep.length;
+    const frac = pt ? q.prep.filter(p => p.done).length / pt : (q.fought ? 1 : 0);
+    return Math.min(100, Math.round(60 * frac + (q.fought ? 25 : 0) + (q.reviewed ? 15 : 0)));
+  }
+  const starsOf = q => Math.floor(progress(q) / 20);
+  const isActive = q => !['offer', 'rejected', 'next'].includes(q.outcome);
+  const isExample = q => /（範例）\s*$/.test(q.company);
+
+  function dayDiff(s) {
+    if (!s) return null;
+    const d = new Date(s); if (isNaN(d)) return null;
+    const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const n = new Date(); const b = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    return Math.round((a - b) / 864e5);
+  }
+  function ddayLabel(s) {
+    const d = dayDiff(s);
+    if (d === null) return '未排時間';
+    if (d > 0) return 'D-' + d;
+    if (d === 0) return 'D-DAY';
+    return (-d) + ' 天前';
+  }
+  const WD = '日一二三四五六';
+  function fmtDate(s) {
+    if (!s) return '尚未排定時間';
+    const d = new Date(s); if (isNaN(d)) return s;
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  // deadlines on prep items ("YYYY-MM-DDTHH:MM", local time)
+  const DT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+  function dueInfo(it) {
+    if (!it || !it.due) return null;
+    const d = new Date(it.due); if (isNaN(d)) return null;
+    const p = n => String(n).padStart(2, '0'), hm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+    const dd = dayDiff(it.due), late = d.getTime() < Date.now();
+    let label;
+    if (late) label = dd >= 0 ? `今天 ${hm} 已過期` : `已逾期 ${-dd} 天`;
+    else if (dd === 0) label = `今天 ${hm} 前`;
+    else if (dd === 1) label = `明天 ${hm} 前`;
+    else label = `${d.getMonth() + 1}/${d.getDate()} ${hm} 前・剩 ${dd} 天`;
+    return { label, tone: late ? 'pink' : dd <= 1 ? 'sun' : 'cyan', at: d.getTime(), late };
+  }
+  // the most urgent unfinished deadline in a mission
+  function nextDue(q) {
+    let best = null;
+    for (const p of q.prep) { if (p.done) continue; const di = dueInfo(p); if (di && (!best || di.at < best.di.at)) best = { p, di }; }
+    return best;
+  }
+  function status(q) {
+    if (q.outcome === 'offer') return { label: '任務成功・拿到 Offer', tone: 'money' };
+    if (q.outcome === 'rejected') return { label: '任務失敗・經驗帶走', tone: 'muted' };
+    if (q.outcome === 'next') return { label: '晉級下一輪', tone: 'cyan' };
+    if (q.reviewed) return { label: '等待消息', tone: 'cyan' };
+    if (q.fought) return { label: '待事後檢討', tone: 'pink' };
+    const d = dayDiff(q.date);
+    if (d !== null && d < 0) return { label: '待回報結果', tone: 'pink' };
+    return { label: '踩點中', tone: 'sun' };
+  }
+
+  /* ---------- pixel sprites ---------- */
+  function hash(str) { let x = 2166136261; for (const c of str) { x ^= c.codePointAt(0); x = Math.imul(x, 16777619); } return x >>> 0; }
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  function pixelCanvas(grid, colors) {
+    const H = grid.length, W = grid[0].length;
+    const c = document.createElement('canvas'); c.width = W + 2; c.height = H + 2; c.className = 'px';
+    const g = c.getContext('2d');
+    const filled = (i, j) => j >= 0 && j < H && i >= 0 && i < W && grid[j][i] !== '.';
+    for (let j = -1; j <= H; j++) for (let i = -1; i <= W; i++) {
+      if (filled(i, j)) { g.fillStyle = colors[grid[j][i]]; g.fillRect(i + 1, j + 1, 1, 1); }
+      else if (colors.outline && (filled(i - 1, j) || filled(i + 1, j) || filled(i, j - 1) || filled(i, j + 1))) { g.fillStyle = colors.outline; g.fillRect(i + 1, j + 1, 1, 1); }
+    }
+    c.setAttribute('aria-hidden', 'true');
+    return c;
+  }
+  // every company gets its own skyscraper
+  const bldCache = new Map();
+  function building(name) {
+    const key = (name || '?').trim() || '?';
+    let spec = bldCache.get(key);
+    if (!spec) {
+      const seed = hash(key), r = rng(seed), W = 11, H = 13;
+      const g = [...Array(H)].map(() => Array(W).fill('.'));
+      // side blocks
+      const sideL = 6 + Math.floor(r() * 4), sideR = 5 + Math.floor(r() * 5);
+      for (let y = sideL; y < H; y++) for (let x = 0; x < 3; x++) g[y][x] = 's';
+      for (let y = sideR; y < H; y++) for (let x = 8; x < W; x++) g[y][x] = 's';
+      // tower
+      const tw = r() < 0.5 ? 5 : 7, left = Math.floor((W - tw) / 2), top = 2 + Math.floor(r() * 3);
+      for (let y = top; y < H; y++) for (let x = left; x < left + tw; x++) g[y][x] = 'b';
+      if (r() < 0.6) { for (let x = left + 1; x < left + tw - 1; x++) g[top - 1][x] = 'b'; }
+      const ant = r() < 0.7;
+      if (ant) for (let y = 0; y < top - 1; y++) g[y][5] = y === 0 ? 'r' : 'a';
+      // windows
+      for (let y = top + 1; y < H - 1; y += 2) for (let x = left + 1; x < left + tw - 1; x += 1) {
+        if ((x - left) % 2 === 1) g[y][x] = r() < 0.6 ? 'w' : 'd';
+      }
+      for (let y = Math.max(sideL, sideR) + 1; y < H - 1; y += 2) { if (r() < .5) g[y][1] = 'w'; if (r() < .5) g[y][9] = 'w'; }
+      g[H - 1][5] = 'd';
+      const hue = seed % 360, lit = r() < 0.5 ? '#FFD27A' : '#8FF0FF';
+      spec = { grid: g.map(row => row.join('')), colors: { b: `hsl(${hue} 28% 34%)`, s: `hsl(${(hue + 30) % 360} 22% 24%)`, w: lit, d: `hsl(${hue} 30% 18%)`, a: '#9a93b5', r: '#FF4F8B', outline: '#0B0912' }, district: DISTRICTS[seed % DISTRICTS.length] };
+      bldCache.set(key, spec);
+    }
+    return { canvas: pixelCanvas(spec.grid, spec.colors), district: spec.district };
+  }
+  // player avatar: black bob with blunt bangs, light-blue oversized tee, fawn-print scarf, straight long patterned skirt, pistol in the right hand
+  const HERO_BASE = [
+    '....hhhhhhhh....',
+    '...hhhHhhhhhh...',
+    '..hhhHhhhhhhhh..',
+    '..hhhhhhhhhhhh..',
+    '..hhsssssssshh..',
+    '..hhsesssseshh..',
+    '..hhsbssssbshh..',
+    '..hhsssmmssshh..',
+    '..hhhsssssshhh..',
+    '..hhhhsssshhhh..',
+    '.hhcffffffffchh.',
+    '.hccccfwfccccch.',
+    '.cccccwffcccccc.',
+    '.ccCccfwfcccCcc.',
+    '.ccCccffwccccCc.',
+    '.sCcccfwfccccCs.',
+    '..ccccffwccccc..',
+    '...ppppfwpppp...',
+    '...ppqqppqqpp...',
+    '...pqqppppqqp...',
+    '...ppqqppqqpp...',
+    '...qppppqqppq...',
+    '....kk....kk....',
+  ];
+  // pad the right side for the pistol, then patch it in beside the right hand (row 15, col 15)
+  const HERO_PATCH = [
+    [14, 16, 'ggggggG'],      // slide, pointing right
+    [15, 16, 'gG'],           // frame + trigger, held by the right hand
+    [16, 16, 'gg'],           // grip
+  ];
+  const HERO = HERO_BASE.map(r => '.' + r + '......').map((r, y) => {
+    for (const [py, x, s] of HERO_PATCH) if (py === y) r = r.slice(0, x) + s + r.slice(x + s.length);
+    return r;
+  });
+  const HERO_C = { h: '#16111a', H: '#3b2f45', s: '#f2d2bb', e: '#16111a', b: '#f2a3a0', m: '#c9706b', c: '#bcd6ee', C: '#94b6da', f: '#c8843f', w: '#fff1dc', p: '#7a5c48', q: '#e6dcc8', g: '#2a2a33', G: '#8a8a99', k: '#2a2226', outline: '#06040a' };
+
+  /* ---------- state + storage (same save format as before) ---------- */
+  const SAVE_KEY = 'interview-dungeon-v1';
+  const state = { quests: [], bank: [], profile: { name: '求職勇者' }, view: 'quests', filter: 'active', openId: null, loaded: false, mode: 'pending',
+    bankCat: 'all', bankQuery: '', bankOpen: new Set(), dojoOpen: new Set() };
+  let db = null, uid = null;
+  const timers = {}, chains = {}, inflight = {}, dirty = new Set();
+
+  const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const getQ = id => state.quests.find(q => q.id === id);
+  const getB = id => state.bank.find(b => b.id === id);
+  const isBankId = id => id.startsWith('b');
+  const getDoc = id => (isBankId(id) ? getB(id) : getQ(id));
+  function normalizeB(b) {
+    return {
+      id: b.id, text: b.text || '', cat: CAT_LABEL[b.cat] ? b.cat : 'skill', answer: b.answer || '',
+      reps: Math.max(0, parseInt(b.reps) || 0), mastered: !!b.mastered, src: b.src || '', srcId: b.srcId || '',
+      createdAt: b.createdAt || Date.now(), lastAt: b.lastAt || 0,
+    };
+  }
+  function normalize(q) {
+    return {
+      id: q.id, company: q.company || '', role: q.role || '', round: Math.max(1, parseInt(q.round) || 1),
+      date: q.date || '', format: q.format || '線上', interviewer: q.interviewer || '', link: q.link || '', intel: q.intel || '', notes: q.notes || '',
+      prep: Array.isArray(q.prep) ? q.prep.map(p => ({ id: p.id || newId('p'), text: p.text || '', done: !!p.done, due: DT_RE.test(p.due || '') ? p.due : '' })) : [],
+      fought: !!q.fought, feedback: q.feedback || '', wins: q.wins || '',
+      improvements: Array.isArray(q.improvements) ? q.improvements.map(i => ({ id: i.id || newId('i'), text: i.text || '', mastered: !!i.mastered, detail: i.detail || '' })) : [],
+      reviewed: !!q.reviewed, outcome: q.outcome || '', createdAt: q.createdAt || Date.now(),
+      asked: Array.isArray(q.asked) ? q.asked.filter(x => typeof x === 'string') : [],
+    };
+  }
+  function setSave(text, tone) { const el = $('#saveChip'); el.textContent = text; el.dataset.tone = tone || ''; }
+
+  function persist(id, delay = 0) {
+    if (state.mode === 'local') { clearTimeout(timers.__local); timers.__local = setTimeout(saveLocal, 250); return; }
+    if (state.mode !== 'cloud') return;
+    dirty.add(id); clearTimeout(timers[id]);
+    setSave('存檔中…', 'busy');
+    timers[id] = setTimeout(() => { delete timers[id]; flush(id); }, delay);
+  }
+  // resolves true once the write landed, false if it failed
+  function flush(id) {
+    inflight[id] = (inflight[id] || 0) + 1;
+    return chains[id] = (chains[id] || Promise.resolve()).then(() => {
+      const ref = db.doc('data/users/' + uid + '/' + id);
+      const body = id === 'profile' ? { ...state.profile } : getDoc(id);
+      return body ? ref.set(JSON.parse(JSON.stringify(body))) : ref.delete();
+    }).then(() => true).catch(e => {
+      console.warn(e);
+      toast('存檔失敗，請稍後再操作一次', '', 'err');
+      return false;
+    }).finally(() => {
+      inflight[id]--;
+      if (!inflight[id] && !timers[id]) dirty.delete(id);
+      if (!dirty.size) setSave('已存到雲端', 'ok');
+    });
+  }
+  function saveLocal() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ quests: state.quests, bank: state.bank, profile: state.profile })); }
+    catch (e) { setSave('瀏覽器不允許存檔', 'warn'); }
+  }
+  function startLocal() {
+    state.mode = 'local';
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) { const d = JSON.parse(raw); state.quests = (d.quests || []).map(normalize); state.bank = (d.bank || []).map(normalizeB); Object.assign(state.profile, d.profile || {}); }
+    } catch (e) { /* storage blocked */ }
+    state.loaded = true;
+    setSave('存在這台瀏覽器', 'local');
+    renderAll();
+  }
+  /* inbox: Claude drops new missions into `inbox` (owner-only); the page moves them into the private save */
+  const FORMATS = ['線上', '現場', '電話', '筆試 / 作業'];
+  let inboxOn = false;
+  const taking = new Set();
+  function watchInbox() {
+    db.collection('inbox').onSnapshot(snap => snap.docs.forEach(d => takeInbox(d.id, d.data())), err => console.warn('inbox', err));
+  }
+  // a patch edits a mission that already reached the private save
+  function applyPatch(docId, d) {
+    if (taking.has(docId)) return;
+    taking.add(docId);
+    const q = d.target ? getQ(String(d.target)) : null;
+    const bankEdits = (Array.isArray(d.bank) ? d.bank : []).slice(0, 50).filter(e => e && typeof e.id === 'string' && getB(e.id));
+    const bankAdds = (Array.isArray(d.addBank) ? d.addBank : []).slice(0, 30).filter(e => e && typeof e.text === 'string' && e.text.trim());
+    const bankDrops = (Array.isArray(d.removeBank) ? d.removeBank : []).slice(0, 50).filter(id => typeof id === 'string' && getB(id));
+    if (!q && !bankEdits.length && !bankAdds.length && !bankDrops.length) { console.warn('patch has nothing to apply', docId); db.doc('inbox/' + docId).delete().catch(() => {}); return; }
+    const changed = [], touched = new Set();
+    act(() => {
+      const cur = q && getQ(q.id);
+      if (cur) {
+        for (const e of (Array.isArray(d.prep) ? d.prep : []).slice(0, 20)) {
+          const text = String((e && e.text) || '').trim(); if (!text) continue;
+          const due = DT_RE.test(e.due || '') ? e.due : e.due === '' ? '' : null;
+          const it = cur.prep.find(x => x.text === text);
+          if (it) { if (due !== null && it.due !== due) { it.due = due; changed.push(`「${text}」期限`); } }
+          else if (e.add) { cur.prep.push({ id: newId('p'), text: text.slice(0, 200), done: false, due: due || '' }); changed.push(`新增「${text}」`); }
+        }
+        const f = d.fields || {};
+        if (DT_RE.test(f.date || '') && f.date !== cur.date) { cur.date = f.date; changed.push('面試時間'); }
+        if (FORMATS.includes(f.format) && f.format !== cur.format) { cur.format = f.format; changed.push('形式'); }
+        if (typeof f.interviewer === 'string') { cur.interviewer = f.interviewer.slice(0, 80); changed.push('面試官'); }
+        if (typeof f.role === 'string') { cur.role = f.role.slice(0, 80); changed.push('職位'); }
+        if (typeof f.link === 'string' && (f.link === '' || /^https:\/\//i.test(f.link))) { cur.link = f.link; changed.push('連結'); }
+        if (typeof f.intel === 'string' && f.intel !== cur.intel) { cur.intel = f.intel.slice(0, 20000); changed.push('公司情報'); }
+        if (typeof f.notes === 'string' && f.notes !== cur.notes) { cur.notes = f.notes.slice(0, 20000); changed.push('面試筆記'); }
+        // append-only fields: added below what is already there, skipped if the same text is already in
+        const append = (key, v, label) => {
+          const t = typeof v === 'string' ? v.trim() : '';
+          if (!t || cur[key].includes(t)) return;
+          cur[key] = (cur[key].trim() ? cur[key].trim() + '\n\n' + t : t).slice(0, 20000); changed.push(label);
+        };
+        append('intel', f.intelAppend, '公司情報');
+        append('notes', f.notesAppend, '面試筆記');
+        append('feedback', f.feedback, '面試官的回饋');
+        append('wins', f.wins, '表現好的地方');
+        let imps = 0, details = 0;
+        for (const e of (Array.isArray(d.improvements) ? d.improvements : []).slice(0, 20)) {
+          const text = String((e && e.text) || e || '').trim().slice(0, 200), detail = String((e && e.detail) || '').trim().slice(0, 8000);
+          if (!text) continue;
+          const have = cur.improvements.find(i => i.text === text);
+          if (have) {
+            // add practice notes to an existing skill, keeping anything the player already wrote
+            if (detail && !(have.detail || '').includes(detail)) { have.detail = (have.detail || '').trim() ? have.detail.trim() + '\n\n' + detail : detail; details++; }
+            continue;
+          }
+          cur.improvements.push({ id: newId('i'), text, mastered: false, detail }); imps++;
+        }
+        if (imps) changed.push(`${imps} 項下次可以加強`);
+        if (details) changed.push(`${details} 項技能的練習內容`);
+        if (changed.length) touched.add(cur.id);
+      }
+      let cats = 0, answers = 0, srcs = 0;
+      if (bankDrops.length) {
+        const drop = new Set(bankDrops);
+        state.bank = state.bank.filter(b => !drop.has(b.id));
+        bankDrops.forEach(id => { state.bankOpen.delete(id); touched.add(id); });
+        changed.push(`刪除 ${bankDrops.length} 題`);
+      }
+      for (const e of bankEdits) {
+        const b = getB(e.id); if (!b) continue;
+        if (CAT_LABEL[e.cat] && b.cat !== e.cat) { b.cat = e.cat; cats++; touched.add(b.id); }
+        if (typeof e.text === 'string' && e.text.trim() && b.text !== e.text.trim()) { b.text = e.text.trim().slice(0, 300); touched.add(b.id); changed.push('題目文字'); }
+        if (typeof e.src === 'string' && b.src !== e.src.slice(0, 60)) { b.src = e.src.slice(0, 60); touched.add(b.id); srcs++; }
+        // never drop an answer the player wrote: a different existing answer is kept, the new one goes below it
+        const na = typeof e.answer === 'string' ? e.answer.trim() : '';
+        if (na && !b.answer.includes(na)) { b.answer = (b.answer.trim() ? b.answer.trim() + '\n\n【Claude 整理的版本】\n' + na : na).slice(0, 8000); touched.add(b.id); answers++; }
+      }
+      if (cats) changed.push(`${cats} 題的分類`);
+      if (srcs) changed.push(`${srcs} 題的來源`);
+      let added = 0;
+      bankAdds.forEach((e, i) => {
+        const bid = `bpn-${docId}-${i}`, text = e.text.trim().slice(0, 300);
+        if (getB(bid)) return;
+        // the same question already in the bank (e.g. a starter question): fill in its answer instead of adding a copy
+        const same = state.bank.find(b => b.text === text), na = String(e.answer || '').trim();
+        if (same) {
+          if (na && !same.answer.includes(na)) { same.answer = (same.answer.trim() ? same.answer.trim() + '\n\n【Claude 整理的版本】\n' + na : na).slice(0, 8000); touched.add(same.id); answers++; }
+          return;
+        }
+        state.bank.push(normalizeB({ id: bid, text, cat: e.cat || guessCat(text), answer: String(e.answer || '').slice(0, 8000),
+          src: q ? `${q.company}・第 ${q.round} 輪` : String(e.src || '').slice(0, 60), srcId: q ? q.id : '', createdAt: Date.now() + i }));
+        touched.add(bid); added++;
+      });
+      if (answers) changed.push(`${answers} 題的答案`);
+      if (added) changed.push(`新增 ${added} 題`);
+      // mark questions as actually asked in this interview, by id or by exact text
+      if (cur) {
+        const want = new Set((Array.isArray(d.asked) ? d.asked : []).filter(x => typeof x === 'string'));
+        const texts = new Set((Array.isArray(d.askedText) ? d.askedText : []).filter(x => typeof x === 'string').map(x => x.trim()));
+        bankAdds.forEach((e, i) => { if (e.asked) { want.add(`bpn-${docId}-${i}`); texts.add(e.text.trim().slice(0, 300)); } });
+        let marked = 0;
+        for (const b of state.bank) {
+          if ((want.has(b.id) || texts.has(b.text)) && !cur.asked.includes(b.id)) { cur.asked.push(b.id); marked++; }
+        }
+        if (marked) { changed.push(`標記 ${marked} 題被問到`); touched.add(cur.id); }
+      }
+    }, { sheet: true, undoLabel: q ? `Claude 更新「${q.company}」` : 'Claude 更新題庫' });
+    if (changed.length) toast(`Claude 更新了${q ? `「${q.company}」` : '題庫'}：${changed.join('、')}`);
+    const ids = [...touched];
+    ids.forEach(id => dirty.add(id));
+    Promise.all(ids.map(flush))
+      .then(oks => { if (oks.every(Boolean)) return db.doc('inbox/' + docId).delete(); taking.delete(docId); })
+      .catch(e => console.warn('inbox', e));
+  }
+  function takeInbox(docId, d) {
+    // 'patch2' carries fields older versions of this page do not understand; they ignore it and leave it in the inbox
+    if (d && (d.type === 'patch' || d.type === 'patch2')) return applyPatch(docId, d);
+    if (!d || d.type !== 'quest' || taking.has(docId)) return;
+    const src = d.quest || {};
+    const company = String(src.company || '').trim().slice(0, 60);
+    if (!company) { console.warn('inbox item without company', docId); return; }
+    taking.add(docId);
+    const qid = 'qin-' + docId, ids = [];
+    if (!getQ(qid)) {
+      // prep entries may be plain strings or { text, due }; a due on a default item's text attaches to that item
+      const prep = DEFAULT_PREP.map(text => ({ text, done: false, due: '' }));
+      for (const raw of (Array.isArray(src.prep) ? src.prep : []).slice(0, 15)) {
+        const e = typeof raw === 'string' ? { text: raw } : (raw || {});
+        const text = String(e.text || '').trim().slice(0, 200), due = DT_RE.test(e.due || '') ? e.due : '';
+        if (!text) continue;
+        const hit = prep.find(x => x.text === text);
+        if (hit) { if (due) hit.due = due; } else prep.push({ text, done: false, due });
+      }
+      const links = (Array.isArray(d.sources) ? d.sources : []).filter(s => s && /^https:\/\//i.test(String(s.url || ''))).slice(0, 12);
+      let intel = String(src.intel || '').trim();
+      if (links.length) intel += '\n\n【資料來源】\n' + links.map(s => `- ${String(s.title || '').trim() || '連結'}：${s.url}`).join('\n');
+      const date = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(src.date || '') ? src.date : '';
+      const q = normalize({
+        id: qid, createdAt: Date.now(), company, role: String(src.role || '').slice(0, 80), round: src.round, date,
+        format: FORMATS.includes(src.format) ? src.format : '線上', interviewer: String(src.interviewer || '').slice(0, 80),
+        link: /^https:\/\//i.test(String(src.link || '')) ? String(src.link) : '', intel,
+        notes: String(src.notes || '').slice(0, 20000),
+        prep: prep.slice(0, 20),
+      });
+      const qs = (Array.isArray(d.questions) ? d.questions : []).slice(0, 20);
+      act(() => {
+        state.quests.push(q); ids.push(qid);
+        qs.forEach((x, i) => {
+          const bid = `bin-${docId}-${i}`, text = String((x && x.text) || '').trim();
+          if (!text || getB(bid)) return;
+          state.bank.push(normalizeB({ id: bid, text: text.slice(0, 300), cat: x.cat || guessCat(text), answer: String(x.answer || ''), src: `${company}・第 ${q.round} 輪`, srcId: qid, createdAt: Date.now() + i }));
+          ids.push(bid);
+        });
+        state.filter = 'active';
+      }, { msg: `收到新任務：${company}` });
+      banner('New Job', `${company}${q.role ? '・' + q.role : ''} 的任務送到了`);
+    }
+    // only clear the inbox once the private copy is safely written
+    ids.forEach(id => dirty.add(id));
+    if (ids.length) setSave('存檔中…', 'busy');
+    Promise.all(ids.map(flush))
+      .then(oks => { if (oks.every(Boolean)) return db.doc('inbox/' + docId).delete(); taking.delete(docId); })
+      .catch(e => { console.warn('inbox', e); });
+  }
+
+  let lastSheetJSON = '';
+  function startCloud() {
+    state.mode = 'cloud';
+    const col = db.collection('data/users/' + uid);
+    const timer = setTimeout(() => { if (!state.loaded) setSave('暫時連不到雲端存檔', 'warn'); }, 10000);
+    // keep local objects while they have unsaved edits, or when nothing changed
+    const merge = (list, incoming, norm) => {
+      const byId = new Map(list.map(x => [x.id, x])), next = [];
+      for (const [id, data] of incoming) {
+        const local = byId.get(id);
+        if (dirty.has(id)) { if (local) next.push(local); continue; }
+        const n = norm({ ...data, id });
+        next.push(local && JSON.stringify(local) === JSON.stringify(n) ? local : n);
+      }
+      for (const x of list) if (!incoming.has(x.id) && dirty.has(x.id)) next.push(x);
+      return next;
+    };
+    col.onSnapshot(snap => {
+      const inQ = new Map(), inB = new Map(); let prof = null;
+      snap.docs.forEach(d => { if (d.id === 'profile') prof = d.data(); else (isBankId(d.id) ? inB : inQ).set(d.id, d.data()); });
+      state.quests = merge(state.quests, inQ, normalize);
+      state.bank = merge(state.bank, inB, normalizeB);
+      if (prof && !dirty.has('profile')) state.profile = { ...state.profile, ...prof };
+      if (!snap.metadata.fromCache) {
+        clearTimeout(timer); state.loaded = true; if (!dirty.size) setSave('已存到雲端', 'ok');
+        if (!inboxOn) { inboxOn = true; watchInbox(); }
+      }
+      else if (snap.size) state.loaded = true;
+      renderAll();
+      if (state.openId) {
+        const q = getQ(state.openId);
+        if (!q) closeSheet();
+        else if (!dirty.has(q.id) && !pop && JSON.stringify(q) !== lastSheetJSON && !$('.sheet')?.contains(document.activeElement)) renderSheet();
+      }
+    }, err => {
+      clearTimeout(timer); console.warn(err);
+      setSave('雲端存檔無法使用', 'warn');
+      state.loaded = true; renderAll();
+    });
+  }
+  /* desktop app: an install button in the Claude desktop app; inside the installed app, its own Dock icon and a badge for deadlines due within 48 hours */
+  let desk = null, lastBadge = null;
+  async function setupDesktop(ns) {
+    if (!ns) return;
+    if (ns.app && ns.app.dock) { desk = ns; ns.app.dock.setIcon(APP_ICON).catch(() => {}); paintBadge(); setInterval(paintBadge, 10 * 60e3); return; }
+    const st = await ns.install.state().catch(() => 'unavailable');
+    const btn = $('#installBtn'); if (!btn || st !== 'available') return;
+    btn.style.display = '';
+    btn.onclick = () => ns.install.request().then(r => {
+      if (r === 'installed') { btn.style.display = 'none'; toast('已安裝成 App'); }
+      else if (r === 'failed' || r === 'unavailable') toast('這裡無法安裝');
+    }).catch(() => toast('這裡無法安裝'));
+  }
+  function paintBadge() {
+    if (!desk || !state.loaded) return;
+    const soon = Date.now() + 48 * 3600e3; let n = 0;
+    for (const q of state.quests) { if (q.outcome) continue; for (const p of q.prep) { if (p.done) continue; const di = dueInfo(p); if (di && di.at <= soon) n++; } }
+    const t = n ? String(n) : '';
+    if (t === lastBadge) return;
+    lastBadge = t; desk.app.dock.setBadge(t).catch(() => {});
+  }
+  async function boot() {
+    renderAll();
+    const C = window.claude;
+    if (!C || typeof C.use !== 'function') return startLocal();
+    C.use('downloads').then(ns => { dl = ns; }).catch(() => {});
+    C.use('desktop').then(setupDesktop).catch(() => {});
+    let dbNs = null, userNs = null;
+    try { [dbNs, userNs] = await Promise.all([C.use('db'), C.use('user')]); } catch (e) { /* unavailable */ }
+    if (dbNs && userNs) { try { uid = await userNs.id(); } catch (e) { uid = null; } }
+    if (dbNs && uid) { db = dbNs; startCloud(); } else startLocal();
+  }
+
+  /* ---------- actions ---------- */
+  /* undo: a snapshot of everything before each change; quick bursts of typing in one field count as one step */
+  const history = [];
+  let lastCp = { key: null, t: 0 };
+  const snapAll = () => JSON.stringify({ quests: state.quests, bank: state.bank, profile: state.profile });
+  function checkpoint(label, key) {
+    const now = Date.now();
+    if (key && key === lastCp.key && now - lastCp.t < 2500) { lastCp.t = now; return; }
+    lastCp = { key: key || null, t: now };
+    history.push({ label, data: snapAll() });
+    if (history.length > 50) history.shift();
+    paintUndo();
+  }
+  function paintUndo() {
+    const btn = $('#undoBtn'); if (!btn) return;
+    const last = history[history.length - 1];
+    btn.disabled = !last || !state.loaded;
+    btn.title = last ? `復原：${last.label}（⌘/Ctrl + Z）` : '還沒有可以復原的動作';
+    btn.setAttribute('aria-label', last ? `復原：${last.label}` : '復原（目前沒有可以復原的動作）');
+  }
+  function undo() {
+    const cur = snapAll();
+    let entry;
+    while ((entry = history.pop()) && entry.data === cur) { /* skip no-op steps */ }
+    lastCp = { key: null, t: 0 };
+    if (!entry) { paintUndo(); toast('沒有可以復原的動作'); return; }
+    const before = totalXP();
+    const prev = JSON.parse(entry.data);
+    const old = new Map([...state.quests, ...state.bank].map(x => [x.id, JSON.stringify(x)]));
+    const oldProfile = JSON.stringify(state.profile);
+    state.quests = prev.quests.map(normalize);
+    state.bank = prev.bank.map(normalizeB);
+    state.profile = prev.profile;
+    const ids = new Set([...old.keys(), ...state.quests.map(x => x.id), ...state.bank.map(x => x.id)]);
+    for (const id of ids) { const now = getDoc(id); if (!now || old.get(id) !== JSON.stringify(now)) persist(id); }
+    if (oldProfile !== JSON.stringify(state.profile)) persist('profile');
+    if (document.activeElement && $('#view').contains(document.activeElement)) document.activeElement.blur();
+    renderAll();
+    if (state.openId) { if (getQ(state.openId)) renderSheet(); else closeSheet(); }
+    const diff = totalXP() - before;
+    toast('已復原：' + entry.label, diff ? (diff > 0 ? '+' : '') + diff + ' RESPECT' : '', diff < 0 ? 'minus' : '');
+    paintUndo();
+  }
+
+  function act(fn, opts = {}) {
+    checkpoint(opts.undoLabel || opts.msg || opts.note || opts.lossMsg || '上一個動作', opts.undoKey);
+    const before = totalXP();
+    fn();
+    const after = totalXP();
+    if (opts.quiet) renderHUD(); else renderAll();
+    if (opts.sheet && state.openId) renderSheet();
+    const diff = after - before;
+    if (diff > 0) {
+      toast(opts.msg || '聲望入帳', '+' + diff + ' RESPECT');
+      const a = levelInfo(before).L, b = levelInfo(after).L;
+      if (b > a) levelUp(b);
+    } else if (diff < 0) toast(opts.lossMsg || '已收回', diff + ' RESPECT', 'minus');
+    else if (opts.note) toast(opts.note);
+  }
+  function mut(id, fn, opts) {
+    act(() => { const cur = getQ(id); if (!cur) return; fn(cur); persist(id); }, opts);
+  }
+  function mutB(id, fn, opts) {
+    act(() => { const cur = getB(id); if (!cur) return; fn(cur); persist(id); }, opts);
+  }
+  function addBankQ(fields) {
+    const b = normalizeB({ id: newId('b'), createdAt: Date.now(), ...fields });
+    state.bank.push(b); persist(b.id);
+    return b;
+  }
+  function loadSeeds() {
+    const now = Date.now(); let n = 0;
+    act(() => {
+      SEED_QS.forEach(([cat, text], i) => { if (!state.bank.some(b => b.text === text)) { addBankQ({ cat, text, createdAt: now + i }); n++; } });
+    });
+    toast(`${n} 題常見面試題已入庫`);
+  }
+  function toggleItem(qid, listKey, itemId, flag, opts) {
+    const it = getQ(qid)?.[listKey].find(x => x.id === itemId);
+    opts = { ...opts, undoLabel: it ? `${it[flag] ? '取消勾選' : '勾選'}「${it.text}」` : undefined };
+    mut(qid, cur => { const it = cur[listKey].find(x => x.id === itemId); if (it) it[flag] = !it[flag]; }, opts);
+  }
+  function removeItem(qid, listKey, itemId, opts) {
+    const it = getQ(qid)?.[listKey].find(x => x.id === itemId);
+    opts = { ...opts, undoLabel: it ? `移除「${it.text}」` : undefined };
+    mut(qid, cur => { cur[listKey] = cur[listKey].filter(x => x.id !== itemId); }, opts);
+  }
+  function localDT(offsetDays, hh, mm) {
+    const d = new Date(); d.setDate(d.getDate() + offsetDays); d.setHours(hh, mm, 0, 0);
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function makeQuest(fields) {
+    return normalize({ id: newId('q'), createdAt: Date.now(), prep: DEFAULT_PREP.map(text => ({ text, done: false })), ...fields });
+  }
+  function loadExamples() {
+    act(() => {
+      const a = makeQuest({ company: '星河科技（範例）', role: '產品設計師', round: 1, date: localDT(3, 14, 0), format: '線上', intel: '主力產品是團隊協作 App，今年剛推出 AI 摘要功能。' });
+      a.prep[0].done = true; a.prep[1].done = true;
+      const b = makeQuest({ company: '藍鯨數位（範例）', role: 'UI/UX 設計師', round: 2, date: localDT(-2, 10, 30), format: '現場', interviewer: '設計主管', fought: true, reviewed: true,
+        feedback: '作品集的流程講得清楚，但面試官追問成效數據時答得比較虛。', wins: '白板題時有先釐清使用情境再畫畫面，主管點頭。' });
+      b.prep.forEach(p => { p.done = true; });
+      b.improvements = [{ id: newId('i'), text: '用數據說明設計成果（轉換率、完成時間）', mastered: false }, { id: newId('i'), text: '回答「最大的失敗經驗」時用 STAR 結構', mastered: true }];
+      state.quests.push(a, b);
+      persist(a.id); persist(b.id);
+    }, { msg: '載入兩個範例任務' });
+  }
+
+  /* ---------- rendering ---------- */
+  function renderAll() {
+    renderHUD();
+    $('#newQuestBtn').disabled = !state.loaded;
+    paintUndo();
+    paintBadge();
+    for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t.dataset.view === state.view));
+    const view = $('#view');
+    // never rebuild the view out from under someone who is typing in it
+    const ae = document.activeElement;
+    if (state.loaded && ae && view.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    if (state.loaded && pop && view.contains(pop.anchor)) return;
+    view.replaceChildren();
+    if (!state.loaded) { view.append(h('div', { class: 'card loading', text: '正在讀取你的任務紀錄…' })); return; }
+    view.append(state.view === 'quests' ? renderQuests() : state.view === 'bank' ? renderBank() : renderDojo());
+  }
+
+  function stars(q) {
+    const n = starsOf(q);
+    return h('span', { class: 'stars', 'aria-label': `任務進度 ${n} 顆星（滿分 5）` },
+      ...[0, 1, 2, 3, 4].map(i => h('span', { class: i < n ? 'on' : 'off', text: '★' })));
+  }
+
+  function renderHUD() {
+    if (document.activeElement && document.activeElement.id === 'heroNameInput') return;
+    const xp = totalXP(), lv = levelInfo(xp), qs = state.quests;
+    const hud = $('#hud'); hud.replaceChildren();
+    const nameBtn = h('button', { class: 'hero-name', id: 'heroName', title: '點一下改名字', text: state.profile.name || '求職勇者', onclick: () => {
+      const input = h('input', { class: 'hero-name-input', id: 'heroNameInput', value: state.profile.name || '', maxlength: '20', 'aria-label': '角色名稱' });
+      const done = () => { const v = input.value.trim() || '求職勇者'; if (v !== state.profile.name) { checkpoint('改角色名字'); state.profile.name = v; persist('profile'); } renderHUD(); };
+      input.addEventListener('blur', done);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = state.profile.name; input.blur(); } });
+      nameBtn.replaceWith(input); input.focus(); input.select();
+    } });
+    hud.append(
+      h('div', { class: 'hero-row' },
+        h('div', { class: 'hero-stage' }, pixelCanvas(HERO, HERO_C)),
+        h('div', { class: 'hero-meta' }, nameBtn, h('span', { class: 'hero-title', text: titleFor(lv.L) }), h('span', { class: 'lv' }, h('span', { class: 'tag', text: 'Level' }), h('b', { text: lv.L })))
+      ),
+      h('div', {},
+        h('div', { class: 'tag', text: 'Respect 聲望', style: 'margin-bottom:6px' }),
+        h('div', { class: 'bar rep', role: 'progressbar', 'aria-label': '聲望', 'aria-valuemin': '0', 'aria-valuemax': String(lv.span), 'aria-valuenow': String(lv.into) },
+          h('i', { style: `width:${Math.round(lv.into / lv.span * 100)}%` })),
+        h('div', { class: 'bar-cap' }, h('span', { text: `${lv.into} / ${lv.span}` }), h('span', { text: `再 ${lv.next - xp} 升到 LV ${lv.L + 1}` }))
+      ),
+      h('div', { class: 'stats' },
+        stat(qs.reduce((s, q) => s + q.prep.filter(p => p.done).length, 0), '踩點完成'),
+        stat(qs.filter(q => q.fought).length, '出動次數'),
+        stat(qs.filter(q => q.reviewed).length, '檢討完成'),
+        stat(qs.filter(q => q.outcome === 'offer').length, '到手 Offer')
+      ),
+      h('div', { class: 'backup' },
+        h('div', { class: 'tag', text: 'Backup 存檔備份' }),
+        h('div', { class: 'backup-row' },
+          h('button', { class: 'btn small', disabled: !state.loaded, onclick: exportFull, text: '匯出完整備份' }),
+          h('button', { class: 'btn small', disabled: !state.loaded, onclick: exportReadable, text: '匯出可讀版' }),
+          h('button', { class: 'btn small ghost', disabled: !state.loaded, onclick: pickBackup, text: '匯入備份' })),
+        h('p', { class: 'backup-note', text: (state.profile.lastBackup ? `上次完整備份：${new Date(state.profile.lastBackup).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}。` : '還沒有備份過。')
+          + '完整備份（.json）可以拿來還原；可讀版（.md）方便直接打開閱讀。' }))
+    );
+  }
+  const stat = (n, label) => h('div', { class: 'stat' }, h('strong', { text: n }), h('span', { text: label }));
+
+  function bldBox(q) {
+    const { canvas } = building(q.company);
+    const box = h('div', { class: 'bld' + (q.outcome === 'rejected' ? ' ko' : '') }, canvas);
+    if (q.outcome === 'offer') box.append(h('span', { class: 'stamp win', text: 'OFFER' }));
+    else if (q.outcome === 'rejected') box.append(h('span', { class: 'stamp', text: 'FAILED' }));
+    else if (q.outcome === 'next') box.append(h('span', { class: 'stamp win', text: 'NEXT' }));
+    return box;
+  }
+  function progBar(q) {
+    const p = progress(q);
+    return h('div', { class: 'bar prog', role: 'progressbar', 'aria-label': '任務進度', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(p) }, h('i', { style: `width:${p}%` }));
+  }
+  function track(q) {
+    const done = q.prep.filter(p => p.done).length, all = q.prep.length;
+    const nd = isActive(q) ? nextDue(q) : null;
+    return h('div', { class: 'track' },
+      nd ? h('span', { class: 'step', 'data-tone': nd.di.tone, title: nd.p.text }, icon('clock'), nd.di.label) : null,
+      h('span', { class: 'step ' + (all && done === all ? 'on' : done ? 'part' : ''), text: `踩點 ${done}/${all}` }),
+      h('span', { class: 'step ' + (q.fought ? 'on' : '') }, q.fought ? icon('check') : null, '出動'),
+      h('span', { class: 'step ' + (q.reviewed ? 'on' : '') }, q.reviewed ? icon('check') : null, '檢討')
+    );
+  }
+
+  function renderQuests() {
+    const wrap = h('div', { class: 'quests' });
+    const qs = state.quests;
+    if (!qs.length) {
+      wrap.append(h('div', { class: 'card empty' },
+        h('div', { class: 'bld' }, building('第一個任務').canvas),
+        h('h2', { text: '任務板上還沒有任務' }),
+        h('p', { text: '收到面試邀約時，按「接新任務」把它貼上任務板。之後的問卷、公司研究、面試回饋，都會整理在這個任務裡。' }),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn primary', onclick: openNewModal, text: '＋ 接新任務' }),
+          h('button', { class: 'btn', onclick: loadExamples, text: '先看範例任務' }))
+      ));
+      return wrap;
+    }
+    const active = qs.filter(isActive), done = qs.filter(q => !isActive(q));
+    const upcoming = active.filter(q => !q.fought && dayDiff(q.date) !== null && dayDiff(q.date) >= 0).sort((a, b) => a.date.localeCompare(b.date))[0];
+    if (upcoming && state.filter !== 'done') {
+      const left = upcoming.prep.filter(p => !p.done).length;
+      wrap.append(h('section', { class: 'card next', 'aria-label': '下一個任務' },
+        h('div', { class: 'bld' }, building(upcoming.company).canvas),
+        h('div', { style: 'min-width:0' },
+          h('div', { class: 'tag', text: 'Next Job・下一個任務' }),
+          h('h2', { text: `${upcoming.company || '未命名公司'}・第 ${upcoming.round} 輪` }),
+          h('p', { class: 'sub', text: `${fmtDate(upcoming.date)}・${upcoming.format}` })),
+        h('div', { class: 'next-cta' },
+          h('div', { class: 'countdown', text: ddayLabel(upcoming.date) }),
+          h('button', { class: 'btn small', style: 'margin-top:8px', onclick: () => openSheet(upcoming.id), text: '準備出動' }))
+      ));
+    }
+    // deadlines due within a week (or already late) across open missions
+    const dues = [];
+    for (const q of active) for (const p of q.prep) {
+      if (p.done) continue;
+      const di = dueInfo(p);
+      if (di && di.at - Date.now() < 7 * 864e5) dues.push({ q, p, di });
+    }
+    if (dues.length && state.filter !== 'done') {
+      dues.sort((a, b) => a.di.at - b.di.at);
+      wrap.append(h('section', { class: 'card deadlines', 'aria-label': '限時任務' },
+        h('div', { class: 'tag', text: `Deadline・限時任務 ${dues.length}` }),
+        ...dues.slice(0, 6).map(({ q, p, di }) => h('button', { class: 'dl-row', onclick: () => openSheet(q.id) },
+          h('span', { class: 'pill', 'data-tone': di.tone, text: di.label }),
+          h('span', { class: 'dl-text', text: p.text }),
+          h('span', { class: 'dl-co', text: q.company || '未命名公司' })))));
+    }
+    const examples = qs.filter(isExample);
+    if (examples.length) {
+      const clearBtn = h('button', { class: 'btn small', id: 'clear-examples', text: '清除範例任務' });
+      let armed = null;
+      clearBtn.addEventListener('click', () => {
+        if (!armed) {
+          clearBtn.textContent = '再按一次，確定清除'; clearBtn.classList.add('danger');
+          armed = setTimeout(() => { armed = null; clearBtn.textContent = '清除範例任務'; clearBtn.classList.remove('danger'); }, 4000);
+          return;
+        }
+        clearTimeout(armed);
+        const ids = state.quests.filter(isExample).map(q => q.id);
+        act(() => { state.quests = state.quests.filter(q => !ids.includes(q.id)); ids.forEach(id => persist(id)); }, { lossMsg: `已清除 ${ids.length} 個範例任務` });
+        if (state.openId && ids.includes(state.openId)) closeSheet();
+      });
+      wrap.append(h('div', { class: 'notice' },
+        h('span', { text: `任務板上有 ${examples.length} 個範例任務，看完就可以清掉，你自己的任務不受影響。` }), clearBtn));
+    }
+    wrap.append(h('div', { class: 'filters', role: 'group', 'aria-label': '篩選任務' },
+      ...[['active', '進行中', active.length], ['done', '已結案', done.length], ['all', '全部', qs.length]].map(([k, label, n]) =>
+        h('button', { class: 'chip-btn', 'aria-pressed': String(state.filter === k), onclick: () => { state.filter = k; renderAll(); } }, label, h('span', { text: n })))));
+
+    const sortActive = (a, b) => (a.date || '9999').localeCompare(b.date || '9999');
+    const list = state.filter === 'active' ? active.sort(sortActive)
+      : state.filter === 'done' ? done.sort((a, b) => b.createdAt - a.createdAt)
+      : [...active.sort(sortActive), ...done.sort((a, b) => b.createdAt - a.createdAt)];
+    if (!list.length) wrap.append(h('div', { class: 'card empty' }, h('p', { text: state.filter === 'active' ? '目前沒有進行中的任務。接下新的邀約，繼續闖。' : '還沒有結案的任務。拿到結果後，在任務檔案的「任務結果」裡標記。' })));
+    for (const q of list) {
+      const st = status(q);
+      const { district } = building(q.company);
+      wrap.append(h('button', { class: 'card quest', onclick: () => openSheet(q.id), 'aria-label': `${q.company || '未命名公司'} 第 ${q.round} 輪，${st.label}` },
+        bldBox(q),
+        h('div', { class: 'quest-main' },
+          h('div', { class: 'quest-head' }, h('h3', { text: q.company || '未命名公司' }), q.role ? h('span', { class: 'role', text: q.role }) : null),
+          h('div', { class: 'quest-meta' }, h('span', { class: 'round', text: `ROUND ${q.round}` }), h('span', { text: `據點：${district}` }), h('span', { text: fmtDate(q.date) })),
+          h('div', { style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, stars(q), track(q))
+        ),
+        h('div', { class: 'quest-side' },
+          h('span', { class: 'pill', 'data-tone': st.tone, text: st.label }),
+          isActive(q) && !q.fought ? h('span', { class: 'dday', text: ddayLabel(q.date) }) : null)
+      ));
+    }
+    return wrap;
+  }
+
+  function renderDojo() {
+    const items = [];
+    for (const q of state.quests) for (const i of q.improvements) if (i.text.trim()) items.push({ q, i });
+    const training = items.filter(x => !x.i.mastered), mastered = items.filter(x => x.i.mastered);
+    // each skill opens to show how to practise it; the text is the player's to edit
+    const row = ({ q, i }) => {
+      const detail = i.detail || '';
+      const d = h('details', { class: 'skill' + (i.mastered ? ' mastered' : ''), open: state.dojoOpen.has(i.id) });
+      d.addEventListener('toggle', () => { if (d.open) state.dojoOpen.add(i.id); else state.dojoOpen.delete(i.id); });
+      const mBtn = h('button', { class: 'btn small' + (i.mastered ? ' done' : ''), onclick: e => { e.preventDefault(); e.stopPropagation(); toggleItem(q.id, 'improvements', i.id, 'mastered', { msg: '技能練成！' }); } },
+        i.mastered ? [icon('check'), '已練成'] : '標記練成', i.mastered ? null : h('span', { class: 'rep-tag', text: '+25' }));
+      const summary = h('summary', {},
+        h('span', { class: 'gem', 'aria-hidden': 'true' }),
+        h('div', { style: 'min-width:0' }, h('span', { class: 'skill-text', text: i.text }),
+          h('span', { class: 'skill-from', text: `來自：${q.company || '未命名公司'}・第 ${q.round} 輪${detail.trim() ? '' : '・還沒有練習內容'}` })),
+        h('span', { class: 'skill-side' }, mBtn, h('span', { class: 'skill-chev', 'aria-hidden': 'true' }, icon('chevDown'))));
+      const ta = h('textarea', { id: 'skill-' + i.id, rows: Math.min(18, Math.max(5, detail.split('\n').length + 1)), placeholder: '為什麼要練、怎麼練、可以直接說出口的版本…' });
+      ta.value = detail;
+      ta.addEventListener('input', () => {
+        const cur = getQ(q.id), it = cur && cur.improvements.find(x => x.id === i.id); if (!it) return;
+        checkpoint('編輯練習內容', 'skill:' + i.id);
+        it.detail = ta.value; persist(cur.id, 700);
+      });
+      d.append(summary, h('div', { class: 'skill-body' }, h('label', { class: 'field-label', for: 'skill-' + i.id, text: '練習內容' }), ta));
+      return d;
+    };
+    return h('section', { class: 'card dojo' },
+      h('header', {}, h('h2', { text: '技能訓練' })),
+      h('div', {}, h('h3', {}, '訓練中', h('span', { class: 'en', text: String(training.length) })),
+        training.length ? h('div', { class: 'skill-list' }, training.map(row)) : h('p', { class: 'skill-empty', text: '目前沒有要訓練的項目。面試後到任務的「事後檢討」寫下可加強的地方，就會出現在這裡。' })),
+      h('div', {}, h('h3', {}, '已練成', h('span', { class: 'en', text: String(mastered.length) })),
+        mastered.length ? h('div', { class: 'skill-list' }, mastered.map(row)) : h('p', { class: 'skill-empty', text: '還沒有練成的技能。' }))
+    );
+  }
+
+  /* ---------- question bank ---------- */
+  const qaState = b => b.mastered ? ['練熟了', 'money', 'on'] : b.answer.trim() ? ['已備答', 'cyan', ''] : ['未作答', 'muted', 'hollow'];
+  const bankPool = () => state.bank.filter(b => state.bankCat === 'all' || b.cat === state.bankCat);
+  const ARSENAL = 'Arsenal・題庫軍火庫';
+
+  function renderBank() {
+    const wrap = h('div', { class: 'quests' });
+    const B = state.bank;
+    if (!B.length) {
+      wrap.append(h('div', { class: 'card empty' },
+        h('div', { class: 'tag', text: ARSENAL }),
+        h('h2', { text: '題庫還是空的' }),
+        h('p', { text: '把常被問的題目和你準備好的答案收在這裡。面試前抽題、出聲練一遍，練到熟的題目就是你的武器。' }),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn primary', onclick: loadSeeds, text: `載入 ${SEED_QS.length} 題常見面試題` }),
+          h('button', { class: 'btn', onclick: openAddQuestion, text: '＋ 自己新增題目' }))));
+      return wrap;
+    }
+    const missing = SEED_QS.filter(([, t]) => !B.some(b => b.text === t)).length;
+    const head = h('section', { class: 'card bank-head' },
+      h('header', {},
+        h('div', { class: 'tag', text: ARSENAL }),
+        h('h2', { text: '面試題庫' })),
+      h('div', { class: 'bank-stats' }, stat(B.length, '題目'), stat(B.filter(b => b.answer.trim()).length, '已備答'), stat(B.filter(b => b.mastered).length, '練熟了')),
+      h('div', { class: 'bank-actions' },
+        h('button', { class: 'btn primary', onclick: openDrill, text: state.bankCat === 'all' ? '抽題練習' : `抽題練習：${CAT_LABEL[state.bankCat]}` }),
+        h('button', { class: 'btn', onclick: openAddQuestion, text: '＋ 新增題目' }),
+        missing ? h('button', { class: 'btn ghost', onclick: loadSeeds, text: `補上 ${missing} 題常見題` }) : null));
+
+    const chips = h('div', { class: 'filters', role: 'group', 'aria-label': '題目分類' },
+      ...[['all', '全部', B.length], ...CATS.map(([k, l]) => [k, l, B.filter(b => b.cat === k).length]).filter(x => x[2] || state.bankCat === x[0])]
+        .map(([k, l, n]) => h('button', { class: 'chip-btn', 'aria-pressed': String(state.bankCat === k), onclick: () => { state.bankCat = k; renderAll(); } }, l, h('span', { text: n }))));
+    const search = h('input', { class: 'search', type: 'search', placeholder: '搜尋題目或答案', value: state.bankQuery, 'aria-label': '搜尋題目或答案' });
+    const list = h('div', { class: 'qa-list' });
+    const paint = () => {
+      const kw = state.bankQuery.trim().toLowerCase();
+      const items = bankPool().filter(b => !kw || (b.text + '\n' + b.answer + '\n' + b.src).toLowerCase().includes(kw))
+        .sort((a, b) => (CAT_ORDER[a.cat] - CAT_ORDER[b.cat]) || (a.createdAt - b.createdAt));
+      list.replaceChildren(...(items.length ? items.map(qaCard)
+        : [h('div', { class: 'card empty' }, h('p', { text: kw ? '找不到符合的題目。' : '這個分類還沒有題目。' }))]));
+    };
+    search.addEventListener('input', () => { state.bankQuery = search.value; paint(); });
+    paint();
+    wrap.append(head, h('div', { class: 'bank-tools' }, chips, search), list);
+    return wrap;
+  }
+
+  function qaCard(b) {
+    const [lab, tone, gemCls] = qaState(b);
+    const gem = h('span', { class: 'gem ' + gemCls, 'aria-hidden': 'true' });
+    const pill = h('span', { class: 'pill', 'data-tone': tone, text: lab });
+    const d = h('details', { class: 'card qa', open: state.bankOpen.has(b.id) });
+    d.addEventListener('toggle', () => { if (d.open) state.bankOpen.add(b.id); else state.bankOpen.delete(b.id); });
+    const summary = h('summary', {}, gem,
+      h('div', { style: 'min-width:0' },
+        h('div', { class: 'qa-q', text: b.text }),
+        h('div', { class: 'qa-meta' },
+          h('span', { class: 'cat', text: CAT_LABEL[b.cat] }),
+          b.reps ? h('span', { text: `練習 ${b.reps} 次` }) : null,
+          b.src ? h('span', { text: '來自：' + b.src }) : null,
+          ((n => n ? h('span', { text: `被問過 ${n} 次` }) : null)(state.quests.filter(x => x.asked.includes(b.id)).length)))),
+      pill);
+
+    const ansId = 'ans-' + b.id;
+    const ta = h('textarea', { id: ansId, rows: b.cat === 'star' ? 6 : 4, placeholder: CAT_PH[b.cat] });
+    ta.value = b.answer;
+    ta.addEventListener('input', () => act(() => {
+      const cur = getB(b.id); if (!cur) return;
+      cur.answer = ta.value; persist(cur.id, 700);
+      const [l, t, g] = qaState(cur); pill.textContent = l; pill.dataset.tone = t; gem.className = 'gem ' + g;
+    }, { quiet: true, msg: '答案備好了', lossMsg: '答案清空了', undoLabel: '編輯答案', undoKey: 'ans:' + b.id }));
+
+    const catSel = uiSelect({ ariaLabel: '題目分類', small: true, value: b.cat, options: CATS.map(([k, l]) => ({ value: k, label: l })) });
+    catSel.addEventListener('change', () => { const v = catSel.value; catSel.blur(); mutB(b.id, cur => { cur.cat = v; }); });
+    const repBtn = h('button', { class: 'btn small', onclick: () => mutB(b.id, cur => { cur.reps++; cur.lastAt = Date.now(); }, { msg: '練習一次', note: '練習一次，已記錄' }) },
+      '練習一次', b.reps < PRACTICE_CAP ? h('span', { class: 'rep-tag', text: '+5' }) : null);
+    const mBtn = h('button', { class: 'btn small' + (b.mastered ? ' done' : ''), onclick: () => mutB(b.id, cur => { cur.mastered = !cur.mastered; }, { msg: '這題練熟了！' }) },
+      b.mastered ? [icon('check'), '已練熟'] : '標記練熟', b.mastered ? null : h('span', { class: 'rep-tag', text: '+20' }));
+    const delBtn = h('button', { class: 'btn small ghost', text: '刪除' });
+    let armed = null;
+    delBtn.addEventListener('click', () => {
+      if (!armed) { delBtn.textContent = '再按一次刪除'; delBtn.classList.replace('ghost', 'danger'); armed = setTimeout(() => { armed = null; delBtn.textContent = '刪除'; delBtn.classList.replace('danger', 'ghost'); }, 4000); return; }
+      clearTimeout(armed);
+      act(() => { state.bank = state.bank.filter(x => x.id !== b.id); state.bankOpen.delete(b.id); persist(b.id); }, { lossMsg: '題目已刪除', note: '題目已刪除' });
+    });
+
+    d.append(summary, h('div', { class: 'qa-body' },
+      h('div', { class: 'field' }, h('label', { class: 'field-label', for: ansId, text: b.cat === 'ask' ? '想問的原因 / 筆記' : '我的答案' }), ta),
+      h('div', { class: 'qa-row' }, catSel, repBtn, mBtn, h('span', { class: 'spacer' }), delBtn)));
+    return d;
+  }
+
+  function openAddQuestion() {
+    if (!state.loaded) return;
+    const text = h('textarea', { id: 'nb-text', rows: 3, placeholder: '例如：如果主管給的方向你不認同，你會怎麼做？', maxlength: '300' });
+    const cat = uiSelect({ id: 'nb-cat', value: 'intro', options: CATS.map(([k, l]) => ({ value: k, label: l })) });
+    if (state.bankCat !== 'all') cat.value = state.bankCat;
+    let touched = state.bankCat !== 'all';
+    cat.addEventListener('change', () => { touched = true; });
+    text.addEventListener('input', () => { if (!touched) cat.value = guessCat(text.value); });
+    const fld = (el, label) => h('div', { class: 'field' }, h('label', { class: 'field-label', for: el.id, text: label }), el);
+    const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    const form = h('form', { class: 'card modal', 'aria-label': '新增題目' },
+      h('h2', { text: '新增題目' }),
+      h('p', { text: '存進題庫後，點開題目就能寫答案。' }),
+      fld(text, '題目（必填）'), fld(cat, '分類'),
+      h('div', { class: 'modal-actions' },
+        h('button', { type: 'button', class: 'btn', onclick: close, text: '取消' }),
+        h('button', { type: 'submit', class: 'btn primary', text: '存進題庫' })));
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const v = text.value.trim();
+      if (!v) { text.focus(); return; }
+      let nb;
+      act(() => { nb = addBankQ({ text: v, cat: cat.value }); state.bankOpen.add(nb.id); state.view = 'bank'; state.bankQuery = '';
+        if (state.bankCat !== 'all' && state.bankCat !== nb.cat) state.bankCat = 'all'; }, { note: '題目存進題庫' });
+      close();
+      const ta = $('#ans-' + nb.id); if (ta) { ta.scrollIntoView({ block: 'center' }); ta.focus(); }
+    });
+    const wrap = h('div', { class: 'modal-wrap', onclick: e => { if (e.target === wrap) close(); } }, form);
+    document.body.append(wrap);
+    document.addEventListener('keydown', onKey);
+    text.focus();
+  }
+
+  function openDrill() {
+    if (!bankPool().length) { toast('這個分類還沒有題目', '', 'err'); return; }
+    let last = null, count = 0, tick = null;
+    const box = h('div', { class: 'card modal drill', role: 'dialog', 'aria-modal': 'true', 'aria-label': '抽題練習' });
+    const close = () => { clearInterval(tick); wrap.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    const wrap = h('div', { class: 'modal-wrap', onclick: e => { if (e.target === wrap) close(); } }, box);
+    // favour questions that aren't mastered and have been practised least
+    const pick = () => {
+      let pool = bankPool().filter(b => !b.mastered);
+      if (!pool.length) pool = bankPool();
+      if (pool.length > 1) pool = pool.filter(b => b.id !== last);
+      const minR = Math.min(...pool.map(b => b.reps));
+      const low = pool.filter(b => b.reps <= minR + 1);
+      return low[Math.floor(Math.random() * low.length)];
+    };
+    const show = () => {
+      const cur = pick();
+      if (!cur) { close(); return; }
+      last = cur.id; count++;
+      clearInterval(tick);
+      const t0 = Date.now();
+      const timer = h('div', { class: 'timer', text: '0:00', role: 'timer', 'aria-label': '作答計時' });
+      tick = setInterval(() => {
+        const s = Math.floor((Date.now() - t0) / 1000);
+        timer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        timer.classList.toggle('over', s > 120);
+      }, 250);
+      const ansSlot = h('div');
+      const revealBtn = h('button', { class: 'btn small', text: '看我準備的答案', onclick: () => {
+        ansSlot.replaceChildren(cur.answer.trim() ? h('div', { class: 'drill-answer', text: cur.answer })
+          : h('div', { class: 'drill-hint', text: '這題還沒寫答案。練完後到題庫把剛剛講的整理下來。' }));
+        revealBtn.remove();
+      } });
+      const repGain = cur.reps < PRACTICE_CAP ? 5 : 0;
+      const finish = mastered => {
+        mutB(cur.id, b => { b.reps++; b.lastAt = Date.now(); if (mastered) b.mastered = true; }, { msg: mastered ? '這題練熟了！' : '練習一次', note: '練習一次，已記錄' });
+        show();
+      };
+      box.replaceChildren(
+        h('div', { class: 'drill-top' },
+          h('span', { class: 'tag', text: `Drill・第 ${count} 題・${state.bankCat === 'all' ? '全部分類' : CAT_LABEL[state.bankCat]}` }),
+          h('button', { class: 'btn small close', 'aria-label': '結束練習', onclick: close }, icon('x'))),
+        h('div', {}, h('span', { class: 'pill', 'data-tone': 'cyan', text: CAT_LABEL[cur.cat] }), cur.mastered ? h('span', { class: 'pill', 'data-tone': 'money', style: 'margin-left:8px', text: '練熟了' }) : null),
+        h('h2', { class: 'drill-q', text: cur.text }),
+        h('div', { class: 'drill-top' }, timer, h('span', { class: 'drill-hint', text: '出聲講一遍，盡量 1–2 分鐘內講完' })),
+        h('div', {}, revealBtn), ansSlot,
+        h('div', { class: 'drill-actions' },
+          h('button', { class: 'btn ghost', onclick: show, text: '跳過' }),
+          h('button', { class: 'btn', onclick: () => finish(false) }, '還不熟，再練', repGain ? h('span', { class: 'rep-tag', text: '+' + repGain }) : null),
+          cur.mastered ? null : h('button', { class: 'btn primary', onclick: () => finish(true) }, '這題我熟了', h('span', { class: 'rep-tag', text: '+' + (repGain + 20) }))));
+    };
+    document.body.append(wrap);
+    document.addEventListener('keydown', onKey);
+    show();
+    $('.close', box)?.focus();
+  }
+
+
+  /* ---------- pickers (shadcn-style, no native select / datetime inputs) ---------- */
+  let pop = null; // the one open popover: { el, anchor, place, outside }
+  let popSeq = 0;
+  function closePop(returnFocus = true) {
+    if (!pop) return;
+    const p = pop; pop = null;
+    p.el.remove();
+    if (p.scrim) p.scrim.remove();
+    if (window.visualViewport) { visualViewport.removeEventListener('resize', p.place); visualViewport.removeEventListener('scroll', p.place); }
+    window.removeEventListener('scroll', p.place, true);
+    window.removeEventListener('resize', p.place);
+    document.removeEventListener('pointerdown', p.outside, true);
+    p.anchor.setAttribute('aria-expanded', 'false');
+    if (returnFocus && p.anchor.isConnected) p.anchor.focus();
+  }
+  // on phones a select opens as a bottom sheet instead of a dropdown under the field
+  const sheetUI = () => window.matchMedia('(max-width: 600px)').matches;
+  function openPop(anchor, content, cls) {
+    closePop(false);
+    const asSheet = cls === 'pop-select' && sheetUI();
+    const el = h('div', { class: 'pop' + (cls ? ' ' + cls : '') + (asSheet ? ' pop-sheet' : ''), tabindex: '-1' }, content);
+    const scrim = asSheet ? h('div', { class: 'pop-scrim', 'aria-hidden': 'true' }) : null;
+    const place = () => {
+      if (!anchor.isConnected) { closePop(false); return; }
+      if (asSheet) {
+        // while searching, the sheet fills the screen so results sit right under the search box, above the keyboard
+        if (el.classList.contains('pop-full')) { el.style.bottom = '0px'; el.style.maxHeight = 'none'; return; }
+        // otherwise sit on top of the on-screen keyboard when the browser reports one
+        const vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight;
+        const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        el.style.bottom = kb + 'px';
+        el.style.maxHeight = Math.round(vh * 0.78) + 'px';
+        return;
+      }
+      const r = anchor.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+      if (cls === 'pop-select') el.style.minWidth = Math.min(vw - 16, Math.max(r.width, el.dataset.min ? +el.dataset.min : 0)) + 'px';
+      const w = el.offsetWidth, ht = el.offsetHeight;
+      let top = r.bottom + 6;
+      if (top + ht > vh - 8 && r.top - ht - 6 >= 8) top = r.top - ht - 6;
+      el.style.left = Math.max(8, Math.min(r.left, vw - w - 8)) + 'px';
+      el.style.top = Math.max(8, Math.min(top, vh - ht - 8)) + 'px';
+    };
+    const outside = e => { if (!el.contains(e.target) && !anchor.contains(e.target)) closePop(false); };
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); closePop(); }
+      e.stopPropagation(); // keep sheet / modal / undo shortcuts from reacting while the popover has focus
+    });
+    el.addEventListener('focusout', e => { if (e.relatedTarget && !el.contains(e.relatedTarget) && e.relatedTarget !== anchor) closePop(false); });
+    if (scrim) document.body.append(scrim);
+    document.body.append(el);
+    if (asSheet && window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); }
+    if (!asSheet) window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    document.addEventListener('pointerdown', outside, true);
+    anchor.setAttribute('aria-expanded', 'true');
+    pop = { el, anchor, place, outside, scrim, asSheet };
+    return el;
+  }
+
+  // Select / Combobox. options: [{ value, label, group? }]. Returns a button that behaves like a form control:
+  // `.value` get/set, fires 'input' + 'change' when the user picks something.
+  function uiSelect({ id, options, value = '', placeholder = '請選擇', searchable = false, ariaLabel, small = false }) {
+    const uid = 'sel' + (++popSeq);
+    const label = h('span', { class: 'sel-label' });
+    const btn = h('button', { type: 'button', class: 'sel' + (small ? ' small' : ''), id, 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': ariaLabel },
+      label, icon('chevDown'));
+    let cur = value == null ? '' : String(value);
+    const paint = () => {
+      const o = options.find(x => x.value === cur);
+      label.textContent = o ? o.label : placeholder;
+      btn.classList.toggle('placeholder', !o);
+    };
+    Object.defineProperty(btn, 'value', { get: () => cur, set: v => { cur = v == null ? '' : String(v); paint(); } });
+    paint();
+    const choose = v => {
+      closePop();
+      if (v === cur) return;
+      cur = v; paint();
+      btn.dispatchEvent(new Event('input')); btn.dispatchEvent(new Event('change'));
+    };
+    const open = () => {
+      if (pop && pop.anchor === btn) { closePop(); return; }
+      const list = h('div', { class: 'sel-list', role: 'listbox', id: uid + '-list', tabindex: '-1', 'aria-label': ariaLabel || placeholder });
+      let items = [], active = -1;
+      const setActive = i => {
+        if (!items.length) return;
+        active = (i + items.length) % items.length;
+        items.forEach((it, k) => it.classList.toggle('active', k === active));
+        items[active].scrollIntoView({ block: 'nearest' });
+        (search || list).setAttribute('aria-activedescendant', items[active].id);
+      };
+      const render = (kw = '') => {
+        const k = kw.trim().toLowerCase();
+        list.replaceChildren(); items = [];
+        let group = null;
+        options.forEach((o, i) => {
+          if (k && !o.label.toLowerCase().includes(k)) return;
+          if (o.group && o.group !== group) { group = o.group; list.append(h('div', { class: 'sel-group', role: 'presentation', text: o.group })); }
+          const on = o.value === cur;
+          const it = h('div', { class: 'sel-opt', role: 'option', id: `${uid}-o${i}`, 'aria-selected': String(on) },
+            h('span', { class: 'sel-check' }, on ? icon('check') : null), h('span', { text: o.label }));
+          it.addEventListener('pointerdown', e => e.preventDefault());
+          it.addEventListener('click', () => choose(o.value));
+          it.addEventListener('pointermove', () => { const n = items.indexOf(it); if (n !== active) setActive(n); });
+          items.push(it); list.append(it);
+        });
+        if (!items.length) list.append(h('div', { class: 'sel-empty', text: '找不到符合的項目' }));
+        const si = items.findIndex(it => it.getAttribute('aria-selected') === 'true');
+        active = -1; setActive(si >= 0 && !k ? si : 0);
+      };
+      const onKey = e => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+        else if (e.key === 'Home' && !searchable) { e.preventDefault(); setActive(0); }
+        else if (e.key === 'End' && !searchable) { e.preventDefault(); setActive(items.length - 1); }
+        else if (e.key === 'Enter' || (e.key === ' ' && !searchable)) { e.preventDefault(); if (items[active]) items[active].click(); }
+        else if (e.key === 'Tab') closePop(false);
+      };
+      let search = null;
+      const parts = [];
+      if (searchable) {
+        search = h('input', { class: 'sel-search', placeholder: '搜尋…', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': uid + '-list', 'aria-label': '搜尋選項' });
+        search.addEventListener('input', () => render(search.value));
+        search.addEventListener('focus', () => { if (pop && pop.asSheet && !pop.el.classList.contains('pop-full')) { pop.el.classList.add('pop-full'); pop.place(); list.scrollTop = 0; } });
+        search.addEventListener('keydown', onKey);
+        parts.push(h('div', { class: 'sel-search-row' }, icon('search'), search));
+      }
+      list.addEventListener('keydown', onKey);
+      parts.push(list);
+      if (sheetUI()) parts.unshift(h('div', { class: 'sheet-pop-head' },
+        h('span', { class: 'sheet-pop-title', text: ariaLabel || placeholder }),
+        h('button', { type: 'button', class: 'x-btn', 'aria-label': '關閉', onclick: () => closePop() }, icon('x'))));
+      const el = openPop(btn, parts, 'pop-select');
+      if (searchable) el.dataset.min = '320';
+      render();
+      pop.place();
+      // on phones, focusing the search box would pop the keyboard over the list, so focus the list instead
+      ((pop.asSheet ? null : search) || list).focus({ preventScroll: true });
+    };
+    btn.addEventListener('click', open);
+    btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });
+    return btn;
+  }
+
+  // Calendar + time columns. Calls onChange('YYYY-MM-DDTHH:MM' | '') on every pick.
+  function openDateTime(anchor, value, defaultTime, onChange) {
+    const p2 = n => String(n).padStart(2, '0');
+    const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+    let sel = DT_RE.test(value || '') ? value : '';
+    const base = sel ? new Date(sel) : new Date();
+    let view = { y: base.getFullYear(), m: base.getMonth() };
+    let focusDay = sel ? sel.slice(0, 10) : ymd(new Date());
+    const timeOf = () => (sel ? sel.slice(11) : defaultTime);
+    const commit = (date, time) => { sel = `${date}T${time}`; onChange(sel); };
+    const root = h('div', { class: 'dtp', role: 'dialog', 'aria-label': '選擇日期與時間' });
+    const moveFocus = (days) => {
+      const d = new Date(focusDay + 'T00:00'); d.setDate(d.getDate() + days);
+      focusDay = ymd(d); view = { y: d.getFullYear(), m: d.getMonth() }; paint('day');
+    };
+    const shiftMonth = n => { const d = new Date(view.y, view.m + n, 1); view = { y: d.getFullYear(), m: d.getMonth() }; };
+    const paint = focusKey => {
+      const prevScroll = [...root.querySelectorAll('.dtp-col')].map(c => c.scrollTop);
+      const today = ymd(new Date()), selDate = sel ? sel.slice(0, 10) : '';
+      const first = new Date(view.y, view.m, 1);
+      const days = [];
+      let tabbable = false;
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(view.y, view.m, 1 - first.getDay() + i), key = ymd(d);
+        const isFocus = key === focusDay; if (isFocus) tabbable = true;
+        const b = h('button', { type: 'button', class: 'dtp-day' + (d.getMonth() !== view.m ? ' out' : '') + (key === today ? ' today' : '') + (key === selDate ? ' on' : ''),
+          tabindex: isFocus ? '0' : '-1', 'data-day': key, 'aria-pressed': String(key === selDate),
+          'aria-label': `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日（${WD[d.getDay()]}）`, text: d.getDate() });
+        b.addEventListener('click', () => {
+          focusDay = key; view = { y: d.getFullYear(), m: d.getMonth() };
+          commit(key, timeOf()); paint('day');
+        });
+        days.push(b);
+      }
+      if (!tabbable) { const fb = days.find(b => !b.classList.contains('out')); fb.tabIndex = 0; focusDay = fb.dataset.day; }
+      const [hh, mm] = timeOf().split(':');
+      const mins = [...Array(12)].map((_, i) => p2(i * 5));
+      if (!mins.includes(mm)) mins.push(mm), mins.sort();
+      const col = (vals, curV, which) => h('div', { class: 'dtp-col', role: 'listbox', 'aria-label': which === 'h' ? '小時' : '分鐘' },
+        vals.map(v => {
+          const on = v === curV && !!sel;
+          const b = h('button', { type: 'button', class: 'dtp-t' + (on ? ' on' : ''), role: 'option', 'aria-selected': String(on), 'data-t': which + v, text: v });
+          b.addEventListener('click', () => {
+            commit(sel ? sel.slice(0, 10) : focusDay, which === 'h' ? `${v}:${mm}` : `${hh}:${v}`);
+            paint(which + v);
+          });
+          return b;
+        }));
+      const nav = (dir) => {
+        const b = h('button', { type: 'button', class: 'dtp-nav', 'data-nav': dir, 'aria-label': dir === 'prev' ? '上個月' : '下個月' }, icon(dir === 'prev' ? 'chevLeft' : 'chevRight'));
+        b.addEventListener('click', () => { shiftMonth(dir === 'prev' ? -1 : 1); paint('nav-' + dir); });
+        return b;
+      };
+      const grid = h('div', { class: 'dtp-grid' }, ...'日一二三四五六'.split('').map(w => h('span', { class: 'dtp-wd', 'aria-hidden': 'true', text: w })), ...days);
+      grid.addEventListener('keydown', e => {
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+        if (step) { e.preventDefault(); moveFocus(step); }
+        else if (e.key === 'PageUp' || e.key === 'PageDown') {
+          e.preventDefault();
+          const d = new Date(focusDay + 'T00:00'); d.setMonth(d.getMonth() + (e.key === 'PageUp' ? -1 : 1));
+          focusDay = ymd(d); view = { y: d.getFullYear(), m: d.getMonth() }; paint('day');
+        }
+      });
+      root.replaceChildren(
+        h('div', { class: 'dtp-main' },
+          h('div', {},
+            h('div', { class: 'dtp-head' }, nav('prev'), h('span', { class: 'dtp-title', 'aria-live': 'polite', text: `${view.y} 年 ${view.m + 1} 月` }), nav('next')),
+            grid),
+          h('div', { class: 'dtp-time' },
+            h('div', { class: 'dtp-time-head' }, icon('clock'), '時間'),
+            h('div', { class: 'dtp-readout' + (sel ? '' : ' empty'), 'aria-hidden': 'true', text: sel ? sel.slice(11) : '--:--' }),
+            h('div', { class: 'dtp-cols' },
+              h('div', { class: 'dtp-colwrap' }, h('div', { class: 'dtp-colhead', text: '時' }), col([...Array(24)].map((_, i) => p2(i)), hh, 'h')),
+              h('div', { class: 'dtp-colwrap' }, h('div', { class: 'dtp-colhead', text: '分' }), col(mins, mm, 'm'))))),
+        h('div', { class: 'dtp-foot' },
+          h('button', { type: 'button', class: 'btn small ghost', text: '清除', onclick: () => { sel = ''; onChange(''); closePop(); } }),
+          h('button', { type: 'button', class: 'btn small primary', text: '完成', onclick: () => closePop() })));
+      // first open: centre each time column on its value; later repaints keep the user's scroll position
+      root.querySelectorAll('.dtp-col').forEach((c, i) => {
+        if (prevScroll.length) { c.scrollTop = prevScroll[i]; return; }
+        const t = c.querySelector(`[data-t="${i ? 'm' + mm : 'h' + hh}"]`);
+        if (t) c.scrollTop += t.getBoundingClientRect().top - c.getBoundingClientRect().top - (c.clientHeight - t.offsetHeight) / 2;
+      });
+      if (focusKey === 'day') root.querySelector(`[data-day="${focusDay}"]`)?.focus();
+      else if (focusKey && focusKey.startsWith('nav-')) root.querySelector(`[data-nav="${focusKey.slice(4)}"]`)?.focus();
+      else if (focusKey) root.querySelector(`[data-t="${focusKey}"]`)?.focus();
+      if (pop) pop.place();
+    };
+    openPop(anchor, root);
+    paint();
+    root.querySelector('.dtp-day[tabindex="0"]')?.focus();
+  }
+  // a form-control-like trigger for openDateTime (value get/set, fires input + change)
+  function uiDateTime({ id, value = '', placeholder = '選擇日期與時間', defaultTime = '10:00', ariaLabel }) {
+    const label = h('span', { class: 'sel-label' });
+    const btn = h('button', { type: 'button', class: 'sel', id, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': ariaLabel },
+      icon('calendar'), label, icon('chevDown'));
+    let cur = DT_RE.test(value || '') ? value : '';
+    const paint = () => { label.textContent = cur ? fmtDate(cur) : placeholder; btn.classList.toggle('placeholder', !cur); };
+    Object.defineProperty(btn, 'value', { get: () => cur, set: v => { cur = DT_RE.test(v || '') ? v : ''; paint(); } });
+    paint();
+    btn.addEventListener('click', () => {
+      if (pop && pop.anchor === btn) { closePop(); return; }
+      openDateTime(btn, cur, defaultTime, v => { cur = v; paint(); btn.dispatchEvent(new Event('input')); btn.dispatchEvent(new Event('change')); });
+    });
+    return btn;
+  }
+
+  /* ---------- mission file ---------- */
+  let overlay = null;
+  function openSheet(id) {
+    if (state.openId !== id) { editingText.intel = false; editingText.notes = false; }
+    state.openId = id;
+    if (!overlay) {
+      overlay = h('div', { class: 'overlay' }, h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': '任務檔案' }));
+      document.body.append(overlay);
+      document.documentElement.style.overflow = 'hidden';
+    }
+    renderSheet(true);
+    $('.sheet', overlay).scrollTop = 0;
+    $('.back', overlay)?.focus();
+  }
+  function closeSheet() {
+    state.openId = null;
+    closePop(false);
+    if (overlay) { overlay.remove(); overlay = null; }
+    document.documentElement.style.overflow = '';
+  }
+
+  function textField(q, key, label, o = {}) {
+    const id = 'f-' + key;
+    const picker = !!o.options || o.type === 'datetime-local';
+    const input = o.multi ? h('textarea', { id, rows: o.rows || 3, placeholder: o.ph || '' })
+      : o.options ? uiSelect({ id, options: o.options.map(v => ({ value: v, label: v })) })
+      : o.type === 'datetime-local' ? uiDateTime({ id, defaultTime: '10:00' })
+      : h('input', { id, type: o.type || 'text', placeholder: o.ph || '', min: o.min });
+    input.value = q[key] ?? '';
+    input.addEventListener(picker ? 'change' : 'input', () => {
+      const cur = getQ(q.id); if (!cur) return;
+      checkpoint(`編輯「${label}」`, q.id + ':' + key);
+      cur[key] = o.type === 'number' ? Math.max(1, parseInt(input.value) || 1) : input.value;
+      persist(cur.id, picker ? 0 : 700);
+      renderAll();
+      lastSheetJSON = JSON.stringify(cur);
+      if (o.after) o.after(cur);
+    });
+    return h('div', { class: 'field' }, h('label', { class: 'field-label', for: id, text: label }), input);
+  }
+  function addRow(id, ph, onAdd) {
+    const input = h('input', { id, placeholder: ph, maxlength: '200' });
+    const go = () => { const v = input.value.trim(); if (!v) { input.focus(); return; } onAdd(v); const again = $('#' + id); if (again) again.focus(); };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } });
+    return h('div', { class: 'add-row' }, input, h('button', { class: 'btn small', onclick: go, text: '新增' }));
+  }
+
+  // long text fields (company intel, interview notes): a read view for review, 編輯 switches to a textarea
+  const editingText = { intel: false, notes: false };
+  // expanded or collapsed, remembered in this browser only (a viewer convenience)
+  const OPEN_KEY = 'gto-open-text';
+  const openText = (() => { try { return { intel: false, notes: false, ...JSON.parse(localStorage.getItem(OPEN_KEY) || '{}') }; } catch (e) { return { intel: false, notes: false }; } })();
+  function setOpenText(key, v) { openText[key] = v; try { localStorage.setItem(OPEN_KEY, JSON.stringify(openText)); } catch (e) { /* storage blocked */ } }
+  function readEditBlock(q, key, label, sub, ph) {
+    const val = q[key] || '';
+    const editing = editingText[key] || !val.trim();
+    const long = val.split('\n').length > 6 || val.length > 240;
+    const open = openText[key] || !long;
+    const toggle = h('button', { class: 'btn small', onclick: () => { editingText[key] = !editing; renderSheet(); if (!editing) { const t = $('#f-' + key); if (t) t.focus(); } } },
+      editing ? '完成' : '編輯');
+    let block;
+    const fold = v => () => {
+      setOpenText(key, v); renderSheet();
+      if (!v) { const el = $('#blk-' + key); if (el) el.scrollIntoView({ block: 'nearest' }); }
+    };
+    const head = h('div', { class: 'notes-head' },
+      h('div', {}, h('div', { class: 'field-label', text: label }), sub ? h('div', { class: 'notes-sub', text: sub }) : null),
+      h('div', { class: 'notes-actions' }, val.trim() ? toggle : null));
+    if (editing) {
+      const f = textField(q, key, label, { multi: true, rows: 16, ph });
+      f.querySelector('.field-label').classList.add('sr-only');
+      return h('div', { class: 'notes', id: 'blk-' + key }, head, f);
+    }
+    const view = h('div', { class: 'notes-view' + (open ? '' : ' folded'), id: 'view-' + key, tabindex: '0', 'aria-label': label });
+    for (const line of val.split('\n')) {
+      const t = line.trim(), m = t.match(/^【([^】]{1,30})】(.*)$/);
+      if (m) {
+        view.append(h('h3', { class: 'notes-h', text: m[1] }));
+        if (m[2].trim()) view.append(h('p', { text: m[2].trim() }));
+      } else if (!t) view.append(h('div', { class: 'notes-gap' }));
+      else view.append(h('p', { text: line }));
+    }
+    const foot = long ? h('button', { class: 'notes-more', 'aria-expanded': String(open), 'aria-controls': 'view-' + key, onclick: fold(!open) },
+      icon(open ? 'chevUp' : 'chevDown'), open ? `收合${label}` : `展開全文`) : null;
+    block = h('div', { class: 'notes', id: 'blk-' + key }, head, view, foot);
+    return block;
+  }
+
+  function renderSheet(fresh) {
+    const q = getQ(state.openId); if (!q || !overlay) return;
+    const sheet = $('.sheet', overlay);
+    const keepScroll = fresh ? 0 : sheet.scrollTop;
+    lastSheetJSON = JSON.stringify(q);
+    const { district } = building(q.company);
+    const doneN = q.prep.filter(p => p.done).length;
+
+    const linkSlot = h('div');
+    const paintLink = cur => { linkSlot.replaceChildren(); if (/^https:\/\//i.test(cur.link || '')) linkSlot.append(h('a', { class: 'link-out', href: cur.link, target: '_blank', rel: 'noopener noreferrer', text: '開啟連結 ↗' })); };
+    paintLink(q);
+
+    const titleInput = h('input', { class: 'title-input', id: 'f-company', value: q.company, placeholder: '公司名稱', 'aria-label': '公司名稱' });
+    titleInput.addEventListener('input', () => { const cur = getQ(q.id); if (!cur) return; checkpoint('編輯公司名稱', q.id + ':company'); cur.company = titleInput.value; persist(cur.id, 700); renderAll(); lastSheetJSON = JSON.stringify(cur); });
+    titleInput.addEventListener('change', () => renderSheet());
+    const roleInput = h('input', { class: 'role-input', id: 'f-role', value: q.role, placeholder: '應徵職位', 'aria-label': '應徵職位' });
+    roleInput.addEventListener('input', () => { const cur = getQ(q.id); if (!cur) return; checkpoint('編輯應徵職位', q.id + ':role'); cur.role = roleInput.value; persist(cur.id, 700); renderAll(); lastSheetJSON = JSON.stringify(cur); });
+
+    const head = h('div', { class: 'sheet-head' },
+      bldBox(q),
+      h('div', { class: 'sheet-title' },
+        h('span', { class: 'tag', text: `Round ${q.round}・據點：${district}` }), titleInput, roleInput,
+        h('div', { class: 'prog-row' }, stars(q), progBar(q), h('span', { class: 'en', style: 'font-size:14px', text: progress(q) + '%' })))
+    );
+    const top = h('div', { class: 'sheet-top' }, h('div', { class: 'sheet-top-in' },
+      h('button', { class: 'btn small back', onclick: closeSheet }, icon('chevLeft'), '回任務板'),
+      h('span', { class: 'sheet-top-title', text: q.company || '未命名公司' })));
+
+    // 1. scouting
+    const checklist = h('div', { class: 'checklist' }, q.prep.map(p => {
+      const cid = 'p-' + p.id;
+      const chip = h('button', { class: 'due-btn', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
+      const paintChip = it => {
+        const di = dueInfo(it);
+        chip.replaceChildren(icon('clock'), di ? di.label : '設期限');
+        chip.dataset.tone = di ? (it.done ? 'muted' : di.tone) : '';
+        chip.setAttribute('aria-label', (di ? `期限：${di.label}，點一下修改` : '設定完成期限') + `（${it.text}）`);
+      };
+      paintChip(p);
+      chip.addEventListener('click', () => {
+        if (pop && pop.anchor === chip) { closePop(); return; }
+        const now = getQ(q.id)?.prep.find(x => x.id === p.id);
+        openDateTime(chip, now ? now.due : p.due, '22:00', v => {
+          const cur = getQ(q.id), it = cur && cur.prep.find(x => x.id === p.id);
+          if (!it) return;
+          checkpoint(`修改「${it.text}」的期限`, p.id + ':due');
+          it.due = DT_RE.test(v) ? v : '';
+          persist(cur.id, 300); lastSheetJSON = JSON.stringify(cur);
+          paintChip(it); renderAll();
+        });
+      });
+      return h('div', { class: 'check' + (p.done ? ' done' : '') },
+        h('input', { type: 'checkbox', id: cid, checked: p.done, onchange: () => toggleItem(q.id, 'prep', p.id, 'done', { sheet: true, msg: '踩點完成：' + p.text }) }),
+        h('div', { class: 'check-main' }, h('label', { for: cid, text: p.text })),
+        h('div', { class: 'check-actions' }, chip,
+          h('button', { class: 'x-btn', 'aria-label': '移除「' + p.text + '」', onclick: () => removeItem(q.id, 'prep', p.id, { sheet: true }) }, icon('x'))));
+    }));
+    const stage1 = h('section', { class: 'card stage' },
+      h('div', { class: 'stage-head' }, h('h2', {}, h('span', { class: 'en', text: '01' }), '踩點'), h('span', { class: 'tag', text: `${doneN}/${q.prep.length} 完成・每項 +15` })),
+      checklist,
+      addRow('add-prep', '新增一項準備，例如：看過面試官的 LinkedIn', v => mut(q.id, cur => { cur.prep.push({ id: newId('p'), text: v, done: false }); }, { sheet: true })),
+      textField(q, 'link', '問卷 / 會議連結', { ph: 'https://…', after: paintLink }), linkSlot,
+      readEditBlock(q, 'intel', '公司情報', '','【公司概況】\n【產品與商業模式】\n【近期動態】\n【團隊文化與面試心得】\n【職缺重點】'),
+      readEditBlock(q, 'notes', '面試筆記', '','【自我介紹】\n【經歷重點】\n【可能追問】\n【反問面試官】')
+    );
+
+    // 2. the job
+    const stage2 = h('section', { class: 'card stage' },
+      h('div', { class: 'stage-head' }, h('h2', {}, h('span', { class: 'en', text: '02' }), '出動'), h('span', { class: 'tag', text: q.fought ? '已完成' : ddayLabel(q.date) })),
+      h('div', { class: 'fields-2' },
+        textField(q, 'date', '面試時間', { type: 'datetime-local' }),
+        textField(q, 'format', '形式', { options: ['線上', '現場', '電話', '筆試 / 作業'] }),
+        textField(q, 'round', '第幾輪', { type: 'number', min: '1' }),
+        textField(q, 'interviewer', '面試官', { ph: '例如：設計主管、HR' })
+      ),
+      h('div', {}, h('button', { class: 'btn ' + (q.fought ? 'done' : 'primary'), onclick: () => mut(q.id, cur => { cur.fought = !cur.fought; }, { sheet: true, msg: '面試完成，辛苦了！' }) },
+        q.fought ? [icon('check'), '這場面試已完成（點一下取消）'] : '我面完這場了', q.fought ? null : h('span', { class: 'rep-tag', text: '+40' })))
+    );
+
+    // 3. debrief
+    const imp = h('div', { class: 'checklist' }, q.improvements.map(i => h('div', { class: 'check' + (i.mastered ? ' done' : '') },
+      h('span', { class: 'gem' + (i.mastered ? ' on' : ''), 'aria-hidden': 'true' }),
+      h('span', { style: 'overflow-wrap:anywhere', text: i.text }),
+      h('div', { style: 'display:flex;gap:4px;align-items:center' },
+        h('button', { class: 'btn small' + (i.mastered ? ' done' : ''), onclick: () => toggleItem(q.id, 'improvements', i.id, 'mastered', { sheet: true, msg: '技能練成！' }), text: i.mastered ? '已練成' : '練成' }),
+        h('button', { class: 'x-btn', 'aria-label': '移除「' + i.text + '」', onclick: () => removeItem(q.id, 'improvements', i.id, { sheet: true }) }, icon('x'))))));
+    const hasReview = q.feedback.trim() || q.wins.trim() || q.improvements.length;
+    const reviewBtn = h('button', { class: 'btn ' + (q.reviewed ? 'done' : 'primary'), id: 'review-btn', disabled: !q.reviewed && !hasReview,
+      onclick: () => mut(q.id, cur => { cur.reviewed = !cur.reviewed; }, { sheet: true, msg: '檢討完成，經驗轉成實力' }) },
+      q.reviewed ? [icon('check'), '事後檢討已完成（點一下取消）'] : '完成事後檢討', q.reviewed ? null : h('span', { class: 'rep-tag', text: '+30' }));
+    const enableReview = cur => { if (!cur.reviewed) reviewBtn.disabled = !(cur.feedback.trim() || cur.wins.trim() || cur.improvements.length); };
+    const stage3 = h('section', { class: 'card stage' },
+      h('div', { class: 'stage-head' }, h('h2', {}, h('span', { class: 'en', text: '03' }), '事後檢討'), h('span', { class: 'tag', text: q.reviewed ? '已完成' : '趁記憶還新寫下來' })),
+      textField(q, 'feedback', '面試官的回饋 / 被問到的題目', { multi: true, rows: 4, ph: '面試官說了什麼？問了哪些題目？', after: enableReview }),
+      h('div', { class: 'field' }, h('span', { class: 'field-label', text: '被問到的題目' }),
+        (() => {
+          // questions linked to this mission (sent with it, or picked from the bank); tick the ones actually asked
+          const related = state.bank.filter(b => b.srcId === q.id || q.asked.includes(b.id));
+          if (!related.length) return null;
+          related.sort((a, b) => (q.asked.includes(b.id) - q.asked.includes(a.id)) || (CAT_ORDER[a.cat] - CAT_ORDER[b.cat]));
+          return h('div', { class: 'checklist' }, related.map(b => {
+            const cid = 'ask-' + b.id, on = q.asked.includes(b.id);
+            return h('div', { class: 'check' },
+              h('input', { type: 'checkbox', id: cid, checked: on, onchange: () => mut(q.id, cur => {
+                cur.asked = cur.asked.includes(b.id) ? cur.asked.filter(x => x !== b.id) : [...cur.asked, b.id];
+              }, { sheet: true, undoLabel: `${on ? '取消' : ''}標記被問到「${b.text}」` }) }),
+              h('label', { for: cid, text: b.text }),
+              h('span', { class: 'tag', text: CAT_LABEL[b.cat] }));
+          }));
+        })(),
+        (() => {
+          // pick any other question from the bank
+          const others = state.bank.filter(b => b.srcId !== q.id && !q.asked.includes(b.id));
+          if (!others.length) return null;
+          const sel = uiSelect({ id: 'pick-asked', ariaLabel: '從題庫加入被問到的題目', placeholder: '從題庫選一題…', searchable: true,
+            options: CATS.flatMap(([k, l]) => others.filter(b => b.cat === k).map(b => ({ value: b.id, label: b.text, group: l }))) });
+          sel.addEventListener('change', () => {
+            const id = sel.value; if (!id) return;
+            mut(q.id, cur => { if (!cur.asked.includes(id)) cur.asked.push(id); }, { sheet: true, undoLabel: '從題庫加入被問到的題目', note: '已標記為被問到' });
+          });
+          return h('div', { class: 'add-row' }, sel);
+        })(),
+        addRow('add-asked', '新題目，例如：說一次你說服別人接受你想法的經驗', v => act(() => {
+          const nb = addBankQ({ text: v, cat: guessCat(v), src: `${q.company || '未命名公司'}・第 ${q.round} 輪`, srcId: q.id });
+          const cur = getQ(q.id); if (cur) { cur.asked.push(nb.id); persist(cur.id); }
+        }, { sheet: true, note: '題目存進題庫', undoLabel: `新增被問到的題目「${v}」` }))),
+      textField(q, 'wins', '這場表現好的地方', { multi: true, rows: 3, ph: '下次也要保持的做法', after: enableReview }),
+      h('div', { class: 'field' }, h('span', { class: 'field-label', text: '下次可以加強（會送進技能訓練，每項 +10）' }), imp,
+        addRow('add-imp', '例如：自我介紹控制在 90 秒內', v => mut(q.id, cur => { cur.improvements.push({ id: newId('i'), text: v, mastered: false }); }, { sheet: true, msg: '新項目送進技能訓練' }))),
+      h('div', {}, reviewBtn)
+    );
+
+    // outcome
+    const outcomes = [['', '等待中'], ['next', '晉級下一輪'], ['offer', '拿到 Offer'], ['rejected', '未錄取']];
+    const nextRoundBtn = q.outcome === 'next' && !state.quests.some(x => x.company === q.company && x.round === q.round + 1)
+      ? h('button', { class: 'btn primary', onclick: () => {
+          const nq = makeQuest({ company: q.company, role: q.role, round: q.round + 1, format: q.format, intel: q.intel, notes: q.notes });
+          act(() => { state.quests.push(nq); persist(nq.id); }, { msg: `第 ${q.round + 1} 輪任務開啟` });
+          openSheet(nq.id);
+        } }, `開啟第 ${q.round + 1} 輪任務`, h('span', { class: 'rep-tag', text: '+10' }))
+      : null;
+    const stage4 = h('section', { class: 'card stage' },
+      h('div', { class: 'stage-head' }, h('h2', { text: '任務結果' }), h('span', { class: 'tag', text: 'Offer +150・晉級 +50・未錄取 +20' })),
+      h('div', { class: 'seg', role: 'group', 'aria-label': '面試結果' }, outcomes.map(([k, label]) =>
+        h('button', { class: 'btn small', 'aria-pressed': String(q.outcome === k), onclick: () => {
+          if (getQ(q.id)?.outcome === k) return;
+          mut(q.id, cur => { cur.outcome = k; }, { sheet: true, msg: k === 'offer' ? 'Offer 到手，恭喜！' : k === 'next' ? '晉級！下一輪見' : '這次先撤，經驗帶走' });
+          if (k === 'offer') banner('Offer Secured', `${q.company || '這間公司'} 的 Offer 到手了`, true);
+        }, text: label }))),
+      nextRoundBtn
+    );
+
+    const delBtn = h('button', { class: 'btn small ghost', text: '刪除這個任務' });
+    let armed = null;
+    delBtn.addEventListener('click', () => {
+      if (!armed) { delBtn.textContent = '再按一次，確定刪除'; delBtn.classList.add('danger'); delBtn.classList.remove('ghost'); armed = setTimeout(() => { armed = null; delBtn.textContent = '刪除這個任務'; delBtn.classList.remove('danger'); delBtn.classList.add('ghost'); }, 4000); return; }
+      clearTimeout(armed);
+      const id = q.id;
+      act(() => { state.quests = state.quests.filter(x => x.id !== id); persist(id); }, { msg: '任務已刪除' });
+      closeSheet();
+    });
+    const foot = h('div', { class: 'sheet-foot' }, h('span', { text: `這個任務目前累積 ${questXP(q)} 聲望` }), delBtn);
+
+    sheet.replaceChildren(top, head, stage1, stage2, stage3, stage4, foot);
+    sheet.scrollTop = keepScroll;
+  }
+
+  /* ---------- new mission modal ---------- */
+  function openNewModal() {
+    if (!state.loaded) return;
+    const f = {
+      company: h('input', { id: 'nq-company', required: true, placeholder: '例如：星河科技', maxlength: '60' }),
+      role: h('input', { id: 'nq-role', placeholder: '例如：產品設計師', maxlength: '60' }),
+      date: uiDateTime({ id: 'nq-date', defaultTime: '10:00' }),
+      round: h('input', { id: 'nq-round', type: 'number', min: '1', value: '1' }),
+      format: uiSelect({ id: 'nq-format', value: '線上', options: FORMATS.map(v => ({ value: v, label: v })) }),
+    };
+    const fld = (el, label) => h('div', { class: 'field' }, h('label', { class: 'field-label', for: el.id, text: label }), el);
+    const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    const form = h('form', { class: 'card modal', 'aria-label': '接新任務' },
+      h('h2', { text: '接新任務' }),
+      h('p', { text: '填好基本資料，系統會先放上 5 項常見的面試準備。' }),
+      fld(f.company, '公司名稱（必填）'), fld(f.role, '應徵職位'),
+      h('div', { class: 'fields-2' }, fld(f.date, '面試時間'), fld(f.format, '形式')),
+      fld(f.round, '第幾輪（一面填 1）'),
+      h('div', { class: 'modal-actions' },
+        h('button', { type: 'button', class: 'btn', onclick: close, text: '取消' }),
+        h('button', { type: 'submit', class: 'btn primary' }, '接下任務', h('span', { class: 'rep-tag', text: '+10' })))
+    );
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const company = f.company.value.trim();
+      if (!company) { f.company.focus(); return; }
+      const q = makeQuest({ company, role: f.role.value.trim(), date: f.date.value, round: f.round.value, format: f.format.value });
+      act(() => { state.quests.push(q); state.filter = 'active'; state.view = 'quests'; persist(q.id); }, { msg: `新任務：${company}` });
+      close();
+      openSheet(q.id);
+    });
+    const wrap = h('div', { class: 'modal-wrap', onclick: e => { if (e.target === wrap) close(); } }, form);
+    document.body.append(wrap);
+    document.addEventListener('keydown', onKey);
+    f.company.focus();
+  }
+
+  /* ---------- backup ---------- */
+  let dl = null; // downloads namespace, once this view can save files
+  const OUTCOME_LABEL = { '': '等待中', next: '晉級下一輪', offer: '拿到 Offer', rejected: '未錄取' };
+  function stamp() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  async function saveFile(filename, data) {
+    if (dl) {
+      try { await dl.save({ filename, data }); return true; }
+      catch (e) {
+        const c = e && e.code;
+        if (c === 'declined') toast('已取消下載', '', 'minus');
+        else if (c === 'rate_limited') toast('下載視窗還開著，請稍候再試一次', '', 'err');
+        else if (c === 'host_unavailable') toast('這個 App 不能存檔，請改用瀏覽器或電腦開啟再匯出', '', 'err');
+        else toast('這個畫面沒辦法下載檔案', '', 'err');
+        return false;
+      }
+    }
+    if (window.top === window) { // opened as its own page: a plain download works
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+      const a = h('a', { href: url, download: filename }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return true;
+    }
+    toast('這個畫面沒辦法下載檔案，請到 claude.ai 開啟這個頁面再匯出', '', 'err');
+    return false;
+  }
+  async function exportFull() {
+    const body = JSON.stringify({
+      app: 'grand-theft-offer', version: 1, exportedAt: new Date().toISOString(),
+      profile: { name: state.profile.name }, quests: state.quests, bank: state.bank,
+    }, null, 2);
+    if (await saveFile(`GrandTheftOffer-完整備份-${stamp()}.json`, body)) {
+      state.profile.lastBackup = Date.now(); persist('profile'); renderHUD();
+      toast(`已匯出 ${state.quests.length} 個任務、${state.bank.length} 題題目`);
+    }
+  }
+  function readableMD() {
+    const xp = totalXP(), lv = levelInfo(xp), L = [];
+    const block = (title, text) => { if (text && text.trim()) L.push(`### ${title}`, '', text.trim(), ''); };
+    L.push('# Grand Theft Offer 面試紀錄', '',
+      `- 角色：${state.profile.name}（LV ${lv.L}・${titleFor(lv.L)}・聲望 ${xp}）`,
+      `- 匯出時間：${new Date().toLocaleString('zh-TW')}`,
+      `- 任務 ${state.quests.length} 個・Offer ${state.quests.filter(q => q.outcome === 'offer').length} 個・題庫 ${state.bank.length} 題`, '');
+    const qs = [...state.quests].sort((a, b) => a.company.localeCompare(b.company, 'zh-Hant') || a.round - b.round);
+    L.push('---', '', '# 面試任務', '');
+    if (!qs.length) L.push('（還沒有任務）', '');
+    for (const q of qs) {
+      L.push(`## ${q.company || '未命名公司'}${q.role ? '｜' + q.role : ''}（第 ${q.round} 輪）`, '');
+      L.push(`- 面試時間：${fmtDate(q.date)}`, `- 形式：${q.format}`);
+      if (q.interviewer) L.push(`- 面試官：${q.interviewer}`);
+      if (q.link) L.push(`- 連結：${q.link}`);
+      L.push(`- 目前狀態：${status(q).label}`, `- 任務結果：${OUTCOME_LABEL[q.outcome] || '等待中'}`, `- 任務進度：${progress(q)}%・聲望 ${questXP(q)}`, '');
+      if (q.prep.length) L.push('### 踩點清單', '', ...q.prep.map(p => `- [${p.done ? 'x' : ' '}] ${p.text}${p.due ? `（期限：${fmtDate(p.due)}）` : ''}`), '');
+      block('公司情報', q.intel);
+      block('面試筆記', q.notes);
+      block('面試官的回饋 / 被問到的題目', q.feedback);
+      block('這場表現好的地方', q.wins);
+      if (q.improvements.length) L.push('### 下次可以加強', '', ...q.improvements.map(i => `- [${i.mastered ? 'x' : ' '}] ${i.text}${i.mastered ? '（已練成）' : ''}`), '');
+      const related = state.bank.filter(b => b.srcId === q.id || q.asked.includes(b.id));
+      if (related.length) L.push('### 相關題目（[x] = 實際被問到）', '', ...related.map(b => `- [${q.asked.includes(b.id) ? 'x' : ' '}] ${b.text}`), '');
+    }
+    L.push('---', '', '# 面試題庫', '');
+    if (!state.bank.length) L.push('（題庫還是空的）', '');
+    for (const [k, label] of CATS) {
+      const items = state.bank.filter(b => b.cat === k).sort((a, b) => a.createdAt - b.createdAt);
+      if (!items.length) continue;
+      L.push(`### ${label}`, '');
+      for (const b of items) {
+        L.push(`#### ${b.text}`, '', `${qaState(b)[0]}・練習 ${b.reps} 次${b.src ? '・來自：' + b.src : ''}`, '');
+        L.push(b.answer.trim() ? b.answer.trim() : '（還沒寫答案）', '');
+      }
+    }
+    return L.join('\n');
+  }
+  async function exportReadable() {
+    if (await saveFile(`GrandTheftOffer-面試紀錄-${stamp()}.md`, readableMD())) toast('已匯出可讀版面試紀錄');
+  }
+
+  function pickBackup() {
+    const inp = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+    inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) readBackup(f); });
+    document.body.append(inp); inp.click();
+  }
+  const okId = id => typeof id === 'string' && id.length > 1 && id.length < 100 && !id.includes('/') && id !== 'profile';
+  async function readBackup(file) {
+    let d = null;
+    try { d = JSON.parse(await file.text()); } catch (e) { d = null; }
+    if (!d || d.app !== 'grand-theft-offer' || !Array.isArray(d.quests)) { toast('這不是 Grand Theft Offer 的完整備份檔（.json）', '', 'err'); return; }
+    const qs = d.quests.filter(q => q && okId(q.id) && !isBankId(q.id)).map(normalize);
+    const bs = (Array.isArray(d.bank) ? d.bank : []).filter(b => b && okId(b.id) && isBankId(b.id)).map(normalizeB);
+    const upd = qs.filter(q => getQ(q.id)).length + bs.filter(b => getB(b.id)).length;
+    const add = qs.length + bs.length - upd;
+    const when = d.exportedAt && !isNaN(new Date(d.exportedAt)) ? new Date(d.exportedAt).toLocaleString('zh-TW') : '不明時間';
+
+    const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    const box = h('div', { class: 'card modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '還原備份' },
+      h('h2', { text: '還原備份' }),
+      h('p', { text: `備份時間：${when}` }),
+      h('div', { class: 'drill-answer', text: `這份備份有 ${qs.length} 個任務、${bs.length} 題題目。\n還原後會新增 ${add} 筆，並用備份內容覆蓋 ${upd} 筆同一份資料。\n備份裡沒有的任務和題目會保留不動。` }),
+      h('div', { class: 'modal-actions' },
+        h('button', { class: 'btn', onclick: close, text: '取消' }),
+        h('button', { class: 'btn primary', onclick: () => {
+          act(() => {
+            for (const q of qs) { const i = state.quests.findIndex(x => x.id === q.id); if (i >= 0) state.quests[i] = q; else state.quests.push(q); persist(q.id); }
+            for (const b of bs) { const i = state.bank.findIndex(x => x.id === b.id); if (i >= 0) state.bank[i] = b; else state.bank.push(b); persist(b.id); }
+            const nm = d.profile && typeof d.profile.name === 'string' && d.profile.name.trim();
+            if (nm && nm !== state.profile.name) { state.profile.name = nm.slice(0, 20); persist('profile'); }
+          }, { msg: '備份已還原', lossMsg: '備份已還原', note: '備份已還原' });
+          if (state.openId && !getQ(state.openId)) closeSheet(); else if (state.openId) renderSheet();
+          close();
+        }, text: '確定還原' })));
+    const wrap = h('div', { class: 'modal-wrap', onclick: e => { if (e.target === wrap) close(); } }, box);
+    document.body.append(wrap);
+    document.addEventListener('keydown', onKey);
+    $('.btn.primary', box).focus();
+  }
+
+  /* ---------- feedback ---------- */
+  function toast(msg, gain, kind) {
+    const t = h('div', { class: 'toast ' + (kind || '') }, gain ? h('span', { class: 'gain', text: gain }) : null, msg);
+    $('#toasts').append(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  function banner(big, sub, win) {
+    const el = h('div', { class: 'banner', role: 'status', onclick: () => el.remove() },
+      h('div', { class: 'banner-inner' }, h('div', { class: 'big' + (win ? ' win' : ''), text: big }), h('h2', { text: sub }), h('p', { text: '點一下繼續' })));
+    document.body.append(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+  function levelUp(L) {
+    const prev = titleFor(L - 1), now = titleFor(L);
+    banner('Respect Up', now !== prev ? `LV ${L}・新稱號「${now}」` : `升到 LV ${L}，這座城市開始認得你了`);
+  }
+
+  /* ---------- wiring ---------- */
+  $('#newQuestBtn').addEventListener('click', openNewModal);
+  $('#undoBtn').prepend(icon('undo'));
+  $('#installBtn').prepend(icon('app'));
+  $('#undoBtn').addEventListener('click', undo);
+  document.addEventListener('keydown', e => {
+    if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+    const ae = document.activeElement;
+    if (ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return; // keep native undo while typing
+    if (document.querySelector('.modal-wrap')) return;
+    e.preventDefault(); undo();
+  });
+  for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => { state.view = t.dataset.view; renderAll(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay && !document.querySelector('.modal-wrap')) closeSheet(); });
+
+  boot();
+})();
+</script>
