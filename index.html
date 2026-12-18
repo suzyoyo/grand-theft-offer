@@ -1,3 +1,7 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grand Theft Offer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -90,6 +94,16 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 .hero-row { display: flex; gap: 14px; align-items: center; }
 .hero-stage { background: linear-gradient(180deg, #3A2350, #1A1428); border: 2px solid var(--line); padding: 8px; flex: none; }
 .hero-stage canvas { width: 88px; height: 88px; }
+button.hero-stage { cursor: pointer; position: relative; }
+button.hero-stage:hover, button.hero-stage:focus-visible { border-color: var(--sun); }
+button.hero-stage::after { content: '換'; position: absolute; right: -2px; bottom: -2px; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 4px; background: var(--line); color: var(--ink); opacity: 0; transition: opacity .15s; }
+button.hero-stage:hover::after, button.hero-stage:focus-visible::after { opacity: 1; }
+.avatar-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.avatar-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px 10px; background: var(--panel-2); border: 2px solid var(--line); cursor: pointer; font-size: 14px; font-weight: 700; }
+.avatar-opt canvas { width: 72px; height: 72px; }
+.avatar-opt:hover, .avatar-opt:focus-visible { border-color: var(--ink-soft); }
+.avatar-opt[aria-pressed="true"] { border-color: var(--sun); background: linear-gradient(180deg, #3A2350, #1A1428); }
+.avatar-opt[aria-pressed="true"] span::after { content: '・使用中'; color: var(--sun); font-weight: 500; font-size: 12px; }
 .hero-meta { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .hero-name { font-family: var(--f-head); font-weight: 900; font-size: 21px; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; border-bottom: 2px dashed transparent; max-width: 100%; overflow-wrap: anywhere; }
 .hero-name:hover { border-bottom-color: var(--ink-soft); }
@@ -734,17 +748,103 @@ main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
     '...qppppqqppq...',
     '....kk....kk....',
   ];
+
+  // other playable looks, same 16x23 frame; the right hand must stay at row 15, col 14 so the pistol patch lines up
+  const SUIT_BASE = [
+    '................',
+    '....hhhhhhhh....',
+    '...hhhHhhhhhh...',
+    '...hhhhhhhhhh...',
+    '...hssssssssh...',
+    '...ssessssess...',
+    '....sbssssbs....',
+    '....sssmmsss....',
+    '.....ssssss.....',
+    '......ssss......',
+    '..ccccwffwcccc..',
+    '.cccccwffwccccc.',
+    '.cccccwffwccccc.',
+    '.ccCccwffwccCcc.',
+    '.ccCcccffcccCcc.',
+    '.sCccccffccccCs.',
+    '..cccccccccccc..',
+    '...pppppppppp...',
+    '...pppppppppp...',
+    '...pppp..pppp...',
+    '...pppp..pppp...',
+    '...pppp..pppp...',
+    '...kkk....kkk...',
+  ];
+  const CURLY_BASE = [
+    '....hhhhhhhh....',
+    '..hhhHhhhhHhhh..',
+    '.hhHhhhhhhhhHhh.',
+    '.hhhhhhhhhhhhhh.',
+    '.hhhsssssssshhh.',
+    '.hhhsesssseshhh.',
+    '.hhhsbssssbshhh.',
+    '.hhhsssmmssshhh.',
+    '.hhhhsssssshhhh.',
+    '.hhhhhsssshhhhh.',
+    '.hhcccwwwwccchh.',
+    '.hcccwwwwwwccch.',
+    '.ccccwwwwwwcccc.',
+    '.ccCcwwwwwwcCcc.',
+    '.ccCcwwwwwwcCcc.',
+    '.sCccwwwwwwccCs.',
+    '..cccffffffccc..',
+    '...pppppppppp...',
+    '...pppppppppp...',
+    '...pppp..pppp...',
+    '...pqpp..ppqp...',
+    '...pppp..pppp...',
+    '...kkk....kkk...',
+  ];
+  const HOODIE_BASE = [
+    '.......YY.......',
+    '.....yyyyyy.....',
+    '....yyyyyyyy....',
+    '...YYYYYYYYYY...',
+    '...hssssssssh...',
+    '...hsessssesh...',
+    '...hsbssssbsh...',
+    '....sssmmsss....',
+    '.....ssssss.....',
+    '....ccsssscc....',
+    '..cccwccccwccc..',
+    '.ccccwccccwcccc.',
+    '.cccccccccccccc.',
+    '.ccCcccccccccCc.',
+    '.ccCccCCCCccCcc.',
+    '.sCccCCCCCCccCs.',
+    '..cccccccccccc..',
+    '...pppppppppp...',
+    '...pqppppppqp...',
+    '...pppp..pppp...',
+    '...pppp..pppp...',
+    '...pppp..pppp...',
+    '...kkk....kkk...',
+  ];
   // pad the right side for the pistol, then patch it in beside the right hand (row 15, col 15)
   const HERO_PATCH = [
     [14, 16, 'ggggggG'],      // slide, pointing right
     [15, 16, 'gG'],           // frame + trigger, held by the right hand
     [16, 16, 'gg'],           // grip
   ];
-  const HERO = HERO_BASE.map(r => '.' + r + '......').map((r, y) => {
+  const withPistol = base => base.map(r => '.' + r + '......').map((r, y) => {
     for (const [py, x, s] of HERO_PATCH) if (py === y) r = r.slice(0, x) + s + r.slice(x + s.length);
     return r;
   });
   const HERO_C = { h: '#16111a', H: '#3b2f45', s: '#f2d2bb', e: '#16111a', b: '#f2a3a0', m: '#c9706b', c: '#bcd6ee', C: '#94b6da', f: '#c8843f', w: '#fff1dc', p: '#7a5c48', q: '#e6dcc8', g: '#2a2a33', G: '#8a8a99', k: '#2a2226', outline: '#06040a' };
+  const GUN_C = { g: '#2a2a33', G: '#8a8a99', outline: '#06040a' };
+  // the first one is the default for new players
+  const AVATARS = [
+    { id: 'hoodie', name: '毛帽帽T', grid: withPistol(HOODIE_BASE), colors: { ...GUN_C, y: '#e8b33c', Y: '#c48f22', h: '#3a2a22', s: '#d9a57e', e: '#16111a', b: '#d98a74', m: '#a85a4c', c: '#5d6b8a', C: '#4a5670', w: '#f2f2f5', p: '#6b6b4a', q: '#85855f', k: '#ece8f2' } },
+    { id: 'suit', name: '西裝短髮', grid: withPistol(SUIT_BASE), colors: { ...GUN_C, h: '#1c1a22', H: '#4a4458', s: '#e9c29f', e: '#16111a', b: '#e8a090', m: '#b46a5e', c: '#2e3550', C: '#232840', w: '#f2f2f5', f: '#d6404e', p: '#272c40', k: '#141018' } },
+    { id: 'curly', name: '捲髮外套', grid: withPistol(CURLY_BASE), colors: { ...GUN_C, h: '#8a3b24', H: '#b75a35', s: '#f0cdb0', e: '#1a1214', b: '#f0a090', m: '#c0655e', c: '#3f7a5a', C: '#2f5e45', w: '#f3ead6', f: '#6b4a2e', p: '#4a6fa5', q: '#6d8fc4', k: '#3a2a22' } },
+    { id: 'bob', name: '鮑伯頭長裙', grid: withPistol(HERO_BASE), colors: HERO_C },
+  ];
+  const avatarOf = id => AVATARS.find(a => a.id === id) || AVATARS[0];
 
   /* ---------- state + storage (same save format as before) ---------- */
   const SAVE_KEY = 'interview-dungeon-v1';
@@ -1185,6 +1285,25 @@ main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
       ...[0, 1, 2, 3, 4].map(i => h('span', { class: i < n ? 'on' : 'off', text: '★' })));
   }
 
+  function openAvatarPicker() {
+    const cur = avatarOf(state.profile.avatar).id;
+    const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); $('#heroAvatar')?.focus(); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    const pick = id => {
+      if (id !== cur) { checkpoint('換角色'); state.profile.avatar = id; persist('profile'); renderHUD(); toast(`換成「${avatarOf(id).name}」了`); }
+      close();
+    };
+    const box = h('div', { class: 'card modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '選擇角色' },
+      h('h2', { text: '選擇角色' }),
+      h('p', { text: '換個造型出門跑任務，存檔和聲望都不受影響。' }),
+      h('div', { class: 'avatar-grid' }, ...AVATARS.map(a =>
+        h('button', { class: 'avatar-opt', 'aria-pressed': String(a.id === cur), onclick: () => pick(a.id) }, pixelCanvas(a.grid, a.colors), h('span', { text: a.name })))),
+      h('div', { class: 'modal-actions' }, h('button', { class: 'btn', onclick: close, text: '取消' })));
+    const wrap = h('div', { class: 'modal-wrap', onclick: e => { if (e.target === wrap) close(); } }, box);
+    document.body.append(wrap);
+    document.addEventListener('keydown', onKey);
+    $('.avatar-opt[aria-pressed="true"]', box).focus();
+  }
   function renderHUD() {
     if (document.activeElement && document.activeElement.id === 'heroNameInput') return;
     const xp = totalXP(), lv = levelInfo(xp), qs = state.quests;
@@ -1198,7 +1317,8 @@ main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
     } });
     hud.append(
       h('div', { class: 'hero-row' },
-        h('div', { class: 'hero-stage' }, pixelCanvas(HERO, HERO_C)),
+        h('button', { class: 'hero-stage', id: 'heroAvatar', title: '點一下換角色', 'aria-label': `換角色（目前：${avatarOf(state.profile.avatar).name}）`, onclick: openAvatarPicker },
+          pixelCanvas(avatarOf(state.profile.avatar).grid, avatarOf(state.profile.avatar).colors)),
         h('div', { class: 'hero-meta' }, nameBtn, h('span', { class: 'hero-title', text: titleFor(lv.L) }), h('span', { class: 'lv' }, h('span', { class: 'tag', text: 'Level' }), h('b', { text: lv.L })))
       ),
       h('div', {},
@@ -2134,7 +2254,7 @@ main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
   async function exportFull() {
     const body = JSON.stringify({
       app: 'grand-theft-offer', version: 1, exportedAt: new Date().toISOString(),
-      profile: { name: state.profile.name }, quests: state.quests, bank: state.bank,
+      profile: { name: state.profile.name, avatar: avatarOf(state.profile.avatar).id }, quests: state.quests, bank: state.bank,
     }, null, 2);
     if (await saveFile(`GrandTheftOffer-完整備份-${stamp()}.json`, body)) {
       state.profile.lastBackup = Date.now(); persist('profile'); renderHUD();
@@ -2213,6 +2333,8 @@ main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
             for (const b of bs) { const i = state.bank.findIndex(x => x.id === b.id); if (i >= 0) state.bank[i] = b; else state.bank.push(b); persist(b.id); }
             const nm = d.profile && typeof d.profile.name === 'string' && d.profile.name.trim();
             if (nm && nm !== state.profile.name) { state.profile.name = nm.slice(0, 20); persist('profile'); }
+            const av = d.profile && AVATARS.some(a => a.id === d.profile.avatar) && d.profile.avatar;
+            if (av && av !== state.profile.avatar) { state.profile.avatar = av; persist('profile'); }
           }, { msg: '備份已還原', lossMsg: '備份已還原', note: '備份已還原' });
           if (state.openId && !getQ(state.openId)) closeSheet(); else if (state.openId) renderSheet();
           close();
