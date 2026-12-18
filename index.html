@@ -97,14 +97,13 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 .hero-stage canvas { width: 88px; height: 88px; }
 button.hero-stage { cursor: pointer; position: relative; }
 button.hero-stage:hover, button.hero-stage:focus-visible { border-color: var(--sun); }
-button.hero-stage::after { content: '換'; position: absolute; right: -2px; bottom: -2px; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 4px; background: var(--line); color: var(--ink); opacity: 0; transition: opacity .15s; }
+button.hero-stage::after { content: '編輯'; position: absolute; right: -2px; bottom: -2px; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 4px; background: var(--line); color: var(--ink); opacity: 0; transition: opacity .15s; }
 button.hero-stage:hover::after, button.hero-stage:focus-visible::after { opacity: 1; }
-.avatar-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.avatar-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px 10px; background: var(--panel-2); border: 2px solid var(--line); cursor: pointer; font-size: 14px; font-weight: 700; }
-.avatar-opt canvas { width: 72px; height: 72px; }
+.avatar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.avatar-opt { display: grid; place-items: center; padding: 10px 4px; background: var(--panel-2); border: 2px solid var(--line); cursor: pointer; }
+.avatar-opt canvas { width: 100%; max-width: 72px; height: auto; }
 .avatar-opt:hover, .avatar-opt:focus-visible { border-color: var(--ink-soft); }
 .avatar-opt[aria-pressed="true"] { border-color: var(--sun); background: linear-gradient(180deg, #3A2350, #1A1428); }
-.avatar-opt[aria-pressed="true"] span::after { content: '・使用中'; color: var(--sun); font-weight: 500; font-size: 12px; }
 .hero-meta { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .hero-name { font-family: var(--f-head); font-weight: 900; font-size: 21px; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; border-bottom: 2px dashed transparent; max-width: 100%; overflow-wrap: anywhere; }
 .hero-name:hover { border-bottom-color: var(--ink-soft); }
@@ -1287,23 +1286,30 @@ main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
   }
 
   function openAvatarPicker() {
-    const cur = avatarOf(state.profile.avatar).id;
+    let sel = avatarOf(state.profile.avatar).id;
     const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); $('#heroAvatar')?.focus(); };
     const onKey = e => { if (e.key === 'Escape') close(); };
-    const pick = id => {
-      if (id !== cur) { checkpoint('換角色'); state.profile.avatar = id; persist('profile'); renderHUD(); toast(`換成「${avatarOf(id).name}」了`); }
+    const nameIn = h('input', { id: 'heroEditName', type: 'text', maxlength: '20', value: state.profile.name || '', placeholder: '求職勇者', autocomplete: 'off' });
+    const opts = AVATARS.map(a => h('button', { class: 'avatar-opt', type: 'button', 'aria-label': a.name, 'aria-pressed': String(a.id === sel), onclick: () => {
+      sel = a.id; for (const [i, o] of opts.entries()) o.setAttribute('aria-pressed', String(AVATARS[i].id === sel));
+    } }, pixelCanvas(a.grid, a.colors)));
+    const save = () => {
+      const name = nameIn.value.trim() || '求職勇者';
+      if (name !== state.profile.name || sel !== avatarOf(state.profile.avatar).id) {
+        checkpoint('編輯角色'); state.profile.name = name; state.profile.avatar = sel; persist('profile'); renderHUD(); toast('角色已更新');
+      }
       close();
     };
-    const box = h('div', { class: 'card modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '選擇角色' },
-      h('h2', { text: '選擇角色' }),
-      h('p', { text: '換個造型出門跑任務，存檔和聲望都不受影響。' }),
-      h('div', { class: 'avatar-grid' }, ...AVATARS.map(a =>
-        h('button', { class: 'avatar-opt', 'aria-pressed': String(a.id === cur), onclick: () => pick(a.id) }, pixelCanvas(a.grid, a.colors), h('span', { text: a.name })))),
-      h('div', { class: 'modal-actions' }, h('button', { class: 'btn', onclick: close, text: '取消' })));
+    nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    const box = h('div', { class: 'card modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '編輯角色' },
+      h('h2', { text: '編輯角色' }),
+      h('label', { class: 'field' }, h('span', { class: 'field-label', text: '名字' }), nameIn),
+      h('div', { class: 'field' }, h('span', { class: 'field-label', text: '造型' }), h('div', { class: 'avatar-grid', role: 'group', 'aria-label': '造型' }, ...opts)),
+      h('div', { class: 'modal-actions' }, h('button', { class: 'btn', onclick: close, text: '取消' }), h('button', { class: 'btn primary', onclick: save, text: '完成' })));
     const wrap = h('div', { class: 'modal-wrap', onclick: e => { if (e.target === wrap) close(); } }, box);
     document.body.append(wrap);
     document.addEventListener('keydown', onKey);
-    $('.avatar-opt[aria-pressed="true"]', box).focus();
+    nameIn.focus(); nameIn.select();
   }
   function renderHUD() {
     if (document.activeElement && document.activeElement.id === 'heroNameInput') return;
@@ -1318,7 +1324,7 @@ main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
     } });
     hud.append(
       h('div', { class: 'hero-row' },
-        h('button', { class: 'hero-stage', id: 'heroAvatar', title: '點一下換角色', 'aria-label': `換角色（目前：${avatarOf(state.profile.avatar).name}）`, onclick: openAvatarPicker },
+        h('button', { class: 'hero-stage', id: 'heroAvatar', title: '點一下改名字或換造型', 'aria-label': '編輯角色', onclick: openAvatarPicker },
           pixelCanvas(avatarOf(state.profile.avatar).grid, avatarOf(state.profile.avatar).colors)),
         h('div', { class: 'hero-meta' }, nameBtn, h('span', { class: 'hero-title', text: titleFor(lv.L) }), h('span', { class: 'lv' }, h('span', { class: 'tag', text: 'Level' }), h('b', { text: lv.L })))
       ),
